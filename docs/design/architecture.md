@@ -60,7 +60,8 @@ is answerable for:
   point at a given level and says whether the board is solved; `rate` replays a board from empty
   and reports the tier and the counts the generator accepts on. See _The solver_.
 - `generator.ts` — `generate(difficulty, seed)`: the steps under _Generation_, returning a
-  `Puzzle` or null when the seed does not yield a board at that level.
+  `Puzzle` or null when the seed does not yield a board at that level. `deal` is the same work
+  reporting how many candidates it drew, which is what the cost figures are measured with.
 - `difficulties.ts` — the table under _Difficulty_ in [gameplay.md](gameplay.md), as data.
 - `code.ts` — the board code, `hard-c28w2`, parsed out of a bare code, a fragment or a URL, and
   the room that rides on the end of it (see _Sharing and persistence_).
@@ -187,7 +188,9 @@ Given a difficulty and a seed, every draw from the seeded `Rng` and nothing else
 
 1. **Plant the solution.** Each cell holds a flower with probability 0.45. On a level that
    forbids zero clues, ring two random corners with flowers and make the corners clues, so the
-   board opens on two instant basic moves without a 0.
+   board opens on two instant basic moves without a 0. Step 4 may take a corner clue back off,
+   which is why the openings floor is checked at acceptance rather than assumed from here —
+   see _Zero clues_ under _Difficulty_ in [gameplay.md](gameplay.md).
 2. **Seed the clues.** Make a fraction of the cells clues at random — about 22% on Easy, 18% on the
    rest, avoiding cells that would read 0 where zeros are forbidden. A cell that becomes a clue
    loses any flower it held: clue tiles hold none and count none.
@@ -219,15 +222,24 @@ same truth a hint reasons from); every clue's number counts the flowers around i
 one asked for; the zero count, the openings and the technique counts are inside the level's rule;
 no clue tile holds a flower; and the same seed rebuilds the same board.
 
-**Cost is measured, not assumed, and this is the one place the record expects trouble.** The
-original prefers a pre-generated bank when online and generates only as a fallback, which says
+**Cost was measured rather than assumed, and this is the one place the record expected trouble.**
+The original prefers a pre-generated bank when online and generates only as a fallback, which says
 its generator is not instant: minimising runs a full solve per clue and Expert's what-if pass is
-the expensive one. The build measures a deal per level — time per accepted board, candidates per
-acceptance — on the day it first works, records both here, and runs generation on the main
-thread behind a _dealing_ state if the median Expert deal is under about half a second. If it is
-not, the answer is a Web Worker for the deal rather than a bank: the model has no dictionary to
-copy across, so a worker costs nothing but the plumbing, and a bank would give up unlimited
-boards and the seeded code for a table to maintain.
+the expensive one. Measured over 60 boards a level on 2026-09-18, on Node 22, the median Expert
+deal is 136 ms and the slowest of the 60 is 982 ms; the figures per level are the table under
+_Difficulty_ in [gameplay.md](gameplay.md). **So generation runs on the main thread behind a
+_dealing_ state**, which is what the rule written before the measurement asked for: the median
+Expert deal is well under the half second that would have sent it to a Web Worker instead. The
+worker stays the answer if that median ever crosses it — the model has no dictionary to copy
+across, so it costs nothing but the plumbing — and a bank is not, since it would give up
+unlimited boards and the seeded code for a table to maintain.
+
+**`ATTEMPTS` is 150, and the number came from the tail rather than the median.** A seed takes
+24 candidates on average at Expert and the worst of 60 took 113, so a cap of 60 — the first
+number tried — threw away about one Expert seed in 14 that would have come out. At 150 every
+seed of 60 yielded a board at every level, and the worst case a player can wait through is a
+barren seed and its replacement, which is bounded by roughly a second. `deal` reports the
+candidates it drew, which is where that figure comes from.
 
 ## Sharing and persistence
 

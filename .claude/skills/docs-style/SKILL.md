@@ -73,7 +73,7 @@ Apply these to every document, every time.
 
 - **Sentence case, no full stop, no gerund opener.** "Keep the board hidden", not "Keeping the
   board hidden" and not "Keep The Board Hidden". The repo already does this; keep it.
-- **A task heading is an imperative; a concept heading is a noun phrase.** "Pausing (PLAY-19)" is a
+- **A task heading is an imperative; a concept heading is a noun phrase.** "Pausing (PLAY-9)" is a
   concept heading and correct as it stands.
 - **Don't skip levels, don't leave a heading with nothing under it, and don't repeat the page
   title as the first heading.**

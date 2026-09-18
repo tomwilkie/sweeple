@@ -84,8 +84,9 @@ is answerable for:
   on this screen, and the step that plays one (UX-6).
 - `wire.ts` — what travels, importing nothing at all. See _The match relay_.
 
-Nothing here imports React or touches the DOM, and an ESLint rule enforces that, which is why all
-of it is unit-testable in milliseconds without a browser.
+Nothing here imports React or touches the DOM, and two ESLint rules enforce that — one over the
+imports and one over the globals the DOM arrives as — which is why all of it is unit-testable in
+milliseconds without a browser. A third holds `wire.ts` to importing nothing at all.
 
 **Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which board is
 loaded, persistence, the URL, announcements), `useBoardInput` (pointer handling: the tap, the

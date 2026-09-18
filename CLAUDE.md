@@ -86,7 +86,9 @@ time. The split is what fixes that; these rules are what keep it fixed.
 The model/controller/view split is enforced, not aspirational:
 
 - `src/model/**` is plain TypeScript. No React, no DOM — ESLint's `no-restricted-imports` fails
-  the lint run on either. Game logic belongs here, which is what makes it testable in milliseconds.
+  the lint run on an import of React, and `no-restricted-globals` on a reach for `document`,
+  `window` or `navigator`, since the DOM arrives as a global rather than as an import. Game logic
+  belongs here, which is what makes it testable in milliseconds.
   The solver, the generator, the reducer and the match fold all live here, and so does `wire.ts`,
   which imports nothing at all because the relay Worker imports it.
 - `src/controller/**` is hooks and plain modules binding the model to _this_ runtime: input,

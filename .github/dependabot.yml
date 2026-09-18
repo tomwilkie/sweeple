@@ -1,0 +1,32 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Routine bumps arrive as one pull request each; majors arrive one at a time, since
+      # those are the ones worth reading (WF-2).
+      runtime:
+        dependency-type: production
+        update-types: [minor, patch]
+      development:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # Four dependencies are not free to move on their own. See "Dependencies" in
+      # docs/design/workflow.md for what each one is pinned against.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
+      - dependency-name: '@playwright/test'
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        update-types: [minor, patch]

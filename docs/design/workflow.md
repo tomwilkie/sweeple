@@ -117,7 +117,11 @@ the rematch settling on one code. The grace has to be short for the lapse case, 
 relay takes it from `PAUSE_GRACE_MS` and this suite is the only thing that sets it. That suite
 needs a state directory of its own — `--persist-to` a fresh path per run — because a Durable
 Object keeps its storage on disk between runs, and a green relay suite proves nothing if it has
-been run twice against the same rooms.
+been run twice against the same rooms. It takes a **port the operating system says is free**
+rather than a fixed one, for the reason the browser suite derives its pair (WF-7): a fixed port
+meets a `wrangler dev` that a previous run left behind, and "Address already in use" reads like
+a broken relay rather than a busy machine. The `relay` job in `.github/workflows/ci.yml` runs it
+on every pull request, and `deploy` waits on it as it waits on `check` and `e2e`.
 
 End-to-end tests (Playwright) run against a production build, over three projects — a desktop and
 a phone viewport, plus a **match** project for the two-player specs — so the phone rules are
@@ -169,13 +173,16 @@ played through:
 
 |                | Statements | Branches | Functions | Lines  |
 | -------------- | ---------- | -------- | --------- | ------ |
-| Measured       | 95.83%     | 92.38%   | 97.94%    | 97.05% |
-| Threshold      | 95%        | 92%      | 97%       | 97%    |
-| `src/model/**` | 97.91%     | 94.45%   | 100%      | 100%   |
+| Measured       | 96.01%     | 92.41%   | 97.76%    | 97.56% |
+| Threshold      | 96%        | 92%      | 97%       | 97%    |
+| `src/model/**` | 97.98%     | 94.69%   | 100%      | 100%   |
 | Its threshold  | 97%        | 94%      | 100%      | 100%   |
 
 The gate was checked by raising one threshold above the measured figure and watching the run go
-red, because a gate nobody has seen fail is a gate nobody knows is wired.
+red, because a gate nobody has seen fail is a gate nobody knows is wired. The statements
+threshold went from 95% to 96% when the relay landed, which is the ratchet doing its job: the
+branches figure fell under its gate first, and the answer was four more tests of the socket
+rather than a lower number.
 
 **What is not measured, and why.** The type-only module, the test fixtures and the one line that
 mounts the app are excluded because there is nothing there to run. The whole of `src/view/**` is
@@ -186,9 +193,12 @@ The controller ones are named one at a time rather than swept up by a wildcard, 
 measured — and drags the number down — until somebody decides otherwise in review, and the
 decision is recorded here when it is taken. Excluded as of 2026-09-18: `share.ts`,
 `useBoardInput.ts`, `useDevMenu.ts`, `useFlash.ts`, `useGame.ts`, `useHash.ts`, `useKeys.ts`,
-`useMenu.ts`, `useTheme.ts`, `useToast.ts` and `wallClock.ts`. `paintPath.ts` and `storage.ts`
-are deliberately not among them: both are testable without a browser — the second against a
-store the test supplies — and both carry suites of their own. `perFile` is passed over because it would have to be
+`useMenu.ts`, `useRoom.ts`, `useTheme.ts`, `useToast.ts` and `wallClock.ts`, along with
+`scripts/testWorker.mjs`, which spawns `wrangler dev` and a test process and has nothing in it a
+unit test could exercise that running it would not. `paintPath.ts`, `storage.ts` and
+`matchSocket.ts` are deliberately not among them: all three are testable without a browser — the
+second against a store the test supplies and the third against a socket it drives itself — and
+all three carry suites of their own. `perFile` is passed over because it would have to be
 set at whatever the worst file scores, which is no gate at all.
 
 ## Deploying (WF-1)

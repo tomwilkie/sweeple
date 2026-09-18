@@ -27,6 +27,9 @@ export default defineConfig({
         'src/**/*.test.{ts,tsx}',
         'src/**/testBoards.ts',
         'scripts/**/*.test.{ts,mjs}',
+        // A runner that spawns `wrangler dev` and a test process: there is nothing in it a
+        // unit test could exercise that running it would not.
+        'scripts/testWorker.mjs',
         // The view is covered by Playwright, which Vitest's instrumentation cannot see.
         'src/view/**',
         // The controller modules whose bodies only run against a real DOM, pointer, socket or
@@ -42,6 +45,7 @@ export default defineConfig({
         'src/controller/useHash.ts',
         'src/controller/useKeys.ts',
         'src/controller/useMenu.ts',
+        'src/controller/useRoom.ts',
         'src/controller/useTheme.ts',
         'src/controller/useToast.ts',
         'src/controller/wallClock.ts',
@@ -52,7 +56,7 @@ export default defineConfig({
       // lowered is the gate taken off. `perFile` is passed over because it would have to be
       // set at whatever the worst file scores, which is no gate at all.
       thresholds: {
-        statements: 95,
+        statements: 96,
         branches: 92,
         functions: 97,
         lines: 97,

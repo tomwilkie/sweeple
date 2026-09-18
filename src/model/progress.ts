@@ -51,7 +51,7 @@ export function progressOf(
     them: Math.max(0, MAX_LIVES - state.mistakes.them),
   };
 
-  const cleared = isCleared(puzzle, state);
+  const cleared = isCleared(puzzle, state.owners);
   const spent = isOut(state, 'you') || isOut(state, 'them');
   const how: Ending | null = state.gaveUp
     ? 'conceded'

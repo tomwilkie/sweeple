@@ -1,0 +1,6 @@
+dist
+dist-single
+coverage
+playwright-report
+test-results
+**/.wrangler

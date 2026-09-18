@@ -1,0 +1,370 @@
+# Look, layout and interaction
+
+What the game looks like, how it is laid out, and how a player works it. The rules behind any of
+it are in [gameplay.md](gameplay.md), and the code it is drawn by is in
+[architecture.md](architecture.md).
+
+## Requirements
+
+Only the requirements about the interface live here, numbered `UX-1` upwards — see
+[DESIGN.md](../../DESIGN.md) for the other three tables and for how the numbering works.
+
+| #     | Requirement                                                                                                                                       |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UX-1  | One tap crosses a square and two plant a flower; right-click plants on a desktop, since the move that can cost a life gets the deliberate gesture |
+| UX-2  | Dragging across the board paints a line of crosses, and a fast drag skips no square on the way                                                    |
+| UX-3  | **Share** sends a link to that exact board, into the device's own share sheet where it has one and to the clipboard where it does not             |
+| UX-4  | A light / dark toggle that follows the device until told otherwise                                                                                |
+| UX-5  | On a phone the board must not swallow every swipe: a margin either side to scroll from                                                            |
+| UX-6  | A flower the other player plants blooms on your board in their colour, so you see it land rather than find it there                               |
+| UX-7  | One progress bar above the board, split into a segment per player, with a tile each for the flowers planted and the lives left                    |
+| UX-8  | When a match finishes, make it clear who won and how                                                                                              |
+| UX-9  | Starting a match is reachable from the board itself, in the same menu as sharing it                                                               |
+| UX-10 | The page carries the usual diagonal GitHub corner, and links to Sunflowers where it mentions it                                                   |
+| UX-11 | The README shows a screenshot of a board part-way through                                                                                         |
+| UX-12 | A new board's clock must never show a negative time, even for the first second                                                                    |
+| UX-13 | One row of chrome beside the wordmark — new game, share, how to play, theme — and nothing between it and the board                                |
+| UX-14 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                                               |
+| UX-15 | A hint shows the clues it reasons from before it points at the squares it settles, and says why in one sentence                                   |
+| UX-16 | The board plays from the keyboard: arrows move a cursor, Space crosses, Enter plants                                                              |
+| UX-17 | A rematch is offered in the **Share** menu, and only after the board on screen is over                                                            |
+| UX-18 | Red is for a wrong flower; a square that is already settled flashes amber instead                                                                 |
+
+## Input
+
+The board takes every gesture that starts on it — `touch-action: none` — and the four things a
+player does to it are one tap, two taps, a drag and a right-click.
+
+**One tap crosses, two plant (UX-1).** A single tap on a blank square puts a cross on it, and on
+a crossed square takes the cross off; a tap on a flower does nothing, since a flower is settled
+(PLAY-14 is what makes that true: a wrong one has already become a cross). A second tap on the
+same square inside `DOUBLE_TAP_MS` (280 ms, the original's window) turns the cross the first tap
+made into a flower, and the two taps land as one action on the developer menu's stack (ARCH-6).
+The first tap is applied at once rather than held for the window, so a cross feels instant and a
+plant costs nothing over a cross; what the window decides is only whether the cross stays. On a
+desktop, right-click plants a flower on a blank or crossed square in one gesture, and right-click
+on a faded clue does what a tap on one does.
+
+The original's author was asked, on launch, to make planting the single tap, and declined for the
+reason this record keeps: planting is the one move that can cost a life, so it is the one that
+takes the deliberate gesture. What it costs is a first-time player crossing when they meant to
+plant, which the help dialog's first line is written to prevent.
+
+**A drag paints crosses (UX-2).** A pointer that moves more than 8px from where it landed is a
+drag rather than a tap, and every blank square it passes over is crossed. The gap between two
+pointer events is walked square by square — `paintPath.ts`, a Bresenham line between the last
+square and this one, pure and separately tested — so a fast drag collects every square on the way
+rather than dropping the ones it jumped. A drag never paints over a flower and never uncrosses:
+it is for clearing a run of empties in one stroke, and a stroke that could undo as it went would
+be a stroke nobody could aim.
+
+**A faded clue is a button (PLAY-13).** Tapping a clue that has all its flowers crosses every
+blank square around it. A clue that is not yet satisfied does nothing when tapped, and neither
+kind takes a cross or a flower.
+
+**The keyboard plays the board too (UX-16).** Arrow keys move a cursor from square to square,
+Space toggles a cross under it, Enter plants a flower, and `x` and `f` do the same two things for
+anybody who prefers a letter. The cursor is drawn only after the keyboard has been used, so a
+pointer player never sees it. This is worth having for its own sake, and it is also what lets a
+browser spec plant a flower without timing a double-tap.
+
+**The verdicts are distinct, and one classification decides everything downstream.** A plant
+comes to one of five things — planted, wrong, settled (a flower already stands there), theirs
+(the relay says the other player got there first) or refused (a clue tile, a paused board, a
+finished one) — and `verdictOf` in the model names it. The tiles' flash and the readout under the
+status bar both read that one verdict, so the two cannot drift.
+
+## Presentation
+
+Fraunces for the wordmark over an Archivo UI, on warm paper (UX-14). The hues each mean one thing:
+**gold** is a flower of yours, **grey** is a flower of theirs, **ink** is a cross, **red** is a
+wrong flower, **amber** is a square you tried that was already settled, and the **accent** — a
+deep leaf green — is for anything you operate and for a hint's highlights, so a hint reads as the
+game pointing rather than as a new colour to learn. Both themes are defined token-first in
+`src/styles/tokens.css`, covering all three viewer states: explicit light, explicit dark, and the
+unstamped system default.
+
+**The marks are drawn, not typed.** A flower is an inline `svg` — a ring of eight petals on a
+dark centre, 60% of the tile — and a cross is two strokes at 3px, so both scale with the tile and
+read the same in both themes. A clue tile is a filled tile in a tint of the paper, its number in
+the ink at 44% of the tile's height, and a faded clue keeps its number in a muted ink at 55%
+opacity, which is enough to read and clearly not enough to be live. Yours and theirs are told apart
+twice over: their flower is grey where yours is gold, and its petals are outlined with a dashed
+stroke where yours are solid, for a photograph, a colourblind viewer or the corner of an eye.
+
+**The serif dresses the wordmark and nothing else (UX-14).** Squiggle GB let its serif spread to a
+finished board's heading, the countdown and the help dialog, and took it back out of all of them
+because the screen carried two voices where it wanted one. Every heading here takes `--font-ui`
+from the start, `--font-display` defines one rule, and a browser spec sweeps every style rule in
+the document and requires each selector naming the display face to be one the wordmark matches.
+The web font request asks for the weights the styles use and no others.
+
+**Red is for a wrong flower; amber is for a square that is already settled (UX-18).** A flower
+on an empty square is the player getting it wrong, and it flashes red as the life comes off. A
+plant on a square that already holds a flower — yours from earlier, or theirs a moment ago, or
+theirs by a round trip in a contested race — is not a mistake and costs nothing, so it flashes
+amber, the way a word already found does in Squiggle GB. A unit test pins all five verdicts to
+their flash, and the tiles carry it as `data-flash` for the browser specs.
+
+**A flower landing has one motion, and it is short.** Your own flower scales in from 0.6 over
+160ms with the petals settling; theirs blooms the same way in grey, after the queue in
+_Their flower landing_ has its turn. A wrong flower shakes over 300ms as it turns into a cross,
+and the lives tile shakes with it. A faded clue fades over 400ms. A cleared board plays the
+original's flourish once: every flower lifts and settles in a diagonal wave, 50ms a diagonal, and
+the endcard follows it. All motion is skipped under `prefers-reduced-motion`, and every keyframe
+ends on the element as the stylesheet draws it, so a screen with motion off shows the settled
+state and nothing that only reads because it moves.
+
+The toggle (UX-4) cycles through three states — follows your device, light, dark — rather than
+flipping between two, so "let the machine decide" stays reachable. It stamps `data-theme` on the
+root and sets `color-scheme` to match; the choice is remembered, and the device setting is read
+through `useSyncExternalStore` like any other external source.
+
+The GitHub corner (UX-10) is the familiar diagonal, after Tim Holman's github-corners, recoloured
+from the tokens so it reads in both themes and positioned against the initial containing block
+rather than the centred column. The footer's "A logic puzzle in the style of Sunflowers" links to
+[Sunflowers](https://sunflowersgame.com) itself, since the one thing the game is openly modelled
+on ought to be the one link that is never missing.
+
+**The README's screenshot (UX-11)** is a Medium board with about half its flowers planted, far
+enough in that several clues have faded, one square mid-hint so the accent highlights are in shot,
+and the bar honestly half full. The recipe — which board, which flowers, the viewport — is recorded
+here the first time it is taken, so the next retake is arithmetic rather than hunting.
+
+**The clock never counts backwards** (UX-12), for the reason and by the two clamps under
+_Structure_ in [architecture.md](architecture.md).
+
+**The board never spans the full width** (UX-5). It takes every gesture that starts on it, so on a
+phone a board that reached both edges would leave nowhere to scroll from. Below the two-column
+breakpoint the board keeps 28px of padding either side, which with the page's own 16px is a
+thumb's width of ordinary page to swipe on. A test asserts the gutters are there at phone width,
+and that an 8×8 tile did not fall under 36px in the process, since the double-tap needs a target.
+
+## Layout
+
+One column, the board at its heart: the chrome row, the status block, the board, the actions
+under it, the readout, and the footer. There is no second column — Squiggle GB's word list has no
+counterpart here, since the clues are on the board — so the page is the board's width, capped at
+520px on a desktop and the viewport less the gutters on a phone, and centred. The help dialog and
+the hint panel are the only things that appear beside or over it, and the hint panel docks to the
+foot of the viewport rather than floating beside a square, because the foot is the one edge clear
+of the board at every width.
+
+## The chrome across the top (UX-13)
+
+**One row: the wordmark, then New game, Share, How to play and the theme.** Nothing stands
+between that row and the status block: no line naming the level, no tile carrying the board's
+code. The level is named in the New game menu, by the tick against it, and the code is the end of
+the address in the browser's own bar and printed beside the field in the help dialog. A code in
+two places is two things to keep in step, and the fragment is the one that cannot drift.
+
+**Below 700px the wordmark takes its own line and the controls centre under it**, since four
+controls and a wordmark want more width than a phone has. Under that breakpoint the menus hang
+from the ends of the controls row rather than from their own triggers, because a menu anchored to
+the right of a button in the middle of a 412px screen starts left of the page. A browser test
+opens both menus at both widths and requires them to be on the screen, and measures the wordmark
+and the four controls against the GitHub corner and requires no overlap.
+
+## Starting a board
+
+**New game** is one control. It opens a menu of the four levels, each with its grid and the kind
+of reasoning it asks for as its second line, and a tick against the one the board on screen was
+dealt at. Choosing any of them deals a fresh board at that level, the ticked one included. The
+items are `menuitemradio` with `aria-checked`, since what they offer is a choice among four levels
+rather than four unrelated commands. It opens, closes and reads like the Share menu because it is
+the same menu behaviour out of the same hook — `useMenu`, which closes on Escape and on a
+pointerdown anywhere outside, and hands focus back to the trigger. A board mid-way is not lost by
+choosing a level: it is saved under its code, and the help dialog's field brings it back.
+
+## Where the board stands (UX-7)
+
+**One bar, above the board, cut into a segment per player.** The segments are flowers planted,
+so together they are what the board has settled and the remainder is the empty track. Yours is
+drawn first on both screens, so the same glance reads the same way for either player. A player
+who has planted nothing gets a segment of no width rather than a sliver that overstates them.
+
+**A tile for each player under the bar, and the clock beside them.** A tile is the flowers that
+player has planted against the total — `12/21` — whose it is, and the lives they have left, drawn
+as three small flowers with the spent ones crossed out, so a life is a picture of the thing it
+was lost on. On your own it is one tile and one segment, and the rest of the screen is the same
+screen, which is what keeps a match from being a second design to keep in step. In a match the
+tiles say **You** and **Them**; **You** takes the accent, so your tile is the one the eye finds
+first, and **Them** keeps the muted grey every other label on the bar is drawn in.
+
+**Yours is gold, theirs is the grey their flowers already wear.** The bar agrees with the board
+beneath it rather than asking for a hue of its own, their segment is hatched the way their petals
+are dashed, and a swatch on each tile matches the segment it belongs to.
+
+**A finished board says so where the figures are.** The heading over the bar becomes _Board
+cleared_ or _Out of lives_, and a line under the tiles says what it cost: the time, the mistakes
+and the hints, and the word **Perfect** when there were none of either. Giving up says _Board
+revealed_ and how far you had got. A match ends on a banner naming the winner rather than a line
+(UX-8) — see _Who won_.
+
+**The relay's own news lives here too.** _Connecting_, a room that already has two players and
+a dropped socket are one short line in the panel once a match has started; the waiting screen
+carries the same states in full while a match is short of a player.
+
+The figures are the model's: `progress.ts` turns the game state and the match log into one
+reading, unit-tested on a solo board, a board split between two players, a player on nothing, a
+full bar and a life lost moving neither segment. The bar carries `data-found` and `data-total`,
+each segment `data-segment` and `data-flowers`, and each tile `data-flowers`, `data-lives` and
+`data-you`, for the reason every tile state is an attribute — see _Structure_ in
+[architecture.md](architecture.md).
+
+## The actions under the board
+
+One row: **Hint** on your own and **Pause** in a match, never both, with **Give up** beside
+whichever it is. A hint is not offered in a match (PLAY-11) and a pause is not offered on your
+own (PLAY-9), so the row is always two buttons, and the readout — the one line that says what the
+last plant came to — sits under it. Give up arms itself in a match and says **Concede the match?**
+until it is pressed again or the moment passes (PLAY-6).
+
+## A hint on the screen (UX-15)
+
+A hint is a panel docked to the foot of the viewport, over the page's own gutters and capped at
+420px, and highlights on the board. It comes in two stages, and **Next** takes the second:
+
+1. **The nudge.** The clue or clues the deduction reasons from take an accent ring
+   (`data-hint="clue"`), and the panel says what kind of thing to look for: _Look at the
+   highlighted 3: it can be settled on its own. Can you see how?_, or _Compare the two highlighted
+   clues: one of them sees everything the other sees, and more._ For a what-if the square to test
+   takes the ring instead (`data-hint="pivot"`) and the panel says which way to suppose it.
+2. **The answer.** The squares it settles take a ghost of the mark they want (`data-hint="target"`,
+   drawn at 40% opacity), and the panel says why in one sentence with the numbers in it: _This 3
+   already has its three flowers, so the two blank squares around it are empty_; _Suppose a flower
+   here: the 2 beside it would then have three, so this square is empty._
+
+The hint stays up until every square it pointed at carries the mark it wanted, or **Got it**
+closes it, and either way the highlights go with it. One press is one hint whatever is read
+(PLAY-11), and a press while a hint is up advances it rather than spending another. The text for
+each technique is built in `hint.ts` from the deduction's own numbers, so a hint never says
+something the board does not show, and a unit test asserts one sentence per technique against a
+hand-built board.
+
+## Sharing a board (UX-3)
+
+The board's code names the board completely, so a link carrying it rebuilds that exact board, and
+that is the whole of sharing a puzzle. **Share**, in the row across the top, is what sends it.
+Where the device has a share sheet, the link goes into it: `navigator.share` is feature-detected
+and nothing else, because Safari on macOS and Chrome on Windows have it and Chrome on Linux does
+not. A dismissed sheet is not an error — closing it rejects with `AbortError`, which means the
+player has answered — and any other rejection falls through to the clipboard, and from there to
+`execCommand` and then to a selectable field in the help dialog. The buttons say what pressing them
+does: **Share this board** where there is a sheet and **Copy link** where there is not, two labels
+chosen from one table rather than two sets of copy that can drift apart.
+
+The menu behind the button carries **Share this board** and **Start a match**, in a match **Share
+the invite** and **Leave the match**, and on a finished board **Rematch**, first (UX-9, UX-17).
+
+## Playing it again (UX-17)
+
+**Rematch is an item in the Share menu, and it is there only when the board is over.** A board
+still being played has nothing to rematch, so the item is not in the page at all until the board
+has ended, whichever way it ended. It is the first item while it is there, because after a finish
+it is what the menu is being opened for. That menu rather than _New game_, for what it does with
+the other player: in a match it takes both players with it, and the Share menu is where everything
+to do with the other player lives. The two second lines say which it is: _a new board, both of you
+on it_ in a match, and _a new board at this level_ on your own. Nothing marks a rematch on the new
+board.
+
+## A match on the screen (UX-6, UX-9)
+
+The rules a match plays by are in _Two players, one board_ in [gameplay.md](gameplay.md), and
+what carries them between two devices is in _The match relay_ in
+[architecture.md](architecture.md). What follows is what a player sees of it.
+
+### The way in
+
+**The room rides on the fragment** — `hard-c28w2/7k3qz` — so the link that shares a board is the
+link that joins the game on it, and no second sharing mechanism was needed. No room means no socket
+is opened at all: the ordinary game is the ordinary game, and ARCH-1 holds for it untouched.
+**Start a match** is an item in the Share menu (UX-9), which is where somebody looks when they want
+to play the board with another person; Squiggle GB buried its equivalent in the help dialog first
+and the first thing asked for was a way in that could be found. Starting one sends the invite in
+the same gesture, because sending it is the next thing anybody wants. The URL is the controller's
+business, so the room lives in `useRoom` rather than in the view, and `useGame` keeps the address
+bar on the board being played by comparing the board code alone, never the whole fragment — the
+trap Squiggle GB fell into was a hook that rewrote `code/room` back to `code` the moment the board
+finished building.
+
+**A plant commits nowhere until the relay answers.** `classify` says what a plant would be
+without applying it; a square that is a flower is sent rather than drawn, and lands only when an
+event comes back saying whose it is. That is what makes _theirs_ a verdict without ever taking a
+flower off the screen that had already appeared on it. A mistake is drawn at once, since nobody
+can contest one.
+
+### Their flower landing (UX-6)
+
+A flower of theirs does not appear on your board; it **blooms** there: the petals scale in over
+the same 160ms as your own, in their grey, and the tile carries `data-bloom` for the duration.
+The reason is the one Squiggle GB gave for animating the other player's word: a mark that is
+there when you next look is a notification, while a mark you watch land is the other player. It
+costs nothing on the wire, since a claim already crosses as a square index.
+
+The decisions in it, each Squiggle GB's:
+
+- **It never plays your own flowers back at you.** You watched yourself plant those, and the relay
+  hands your own event back to you like any other.
+- **It never plays the backlog.** A phone that locks mid-round comes back and is handed everything
+  it missed in one `welcome`, so the naive version blooms the whole round the moment the screen
+  wakes. The socket marks how far through the log is catch-up rather than live play, and the queue
+  plays nothing at or below that mark. There is a unit test for it and a browser test that reloads
+  mid-match.
+- **Flowers that land together queue rather than overlap**, 80ms apart, and the queue is bounded at
+  eight: past that the stalest waiting flowers land without a bloom, never the one on screen.
+- **It cannot get in the way of your own gesture.** It is separate state and takes no pointer
+  events, so a flower of theirs arriving mid-drag changes nothing about what you are painting.
+- **`prefers-reduced-motion` gets the flower at once**, rather than no acknowledgement at all.
+
+The queue and the choosing are `model/opponentBloom.ts`, a fold and a two-step state machine,
+and the clock that drives it is `controller/opponentBlooms.ts`, a plain class the screen takes
+through `useSyncExternalStore`.
+
+### The waiting screen (PLAY-8)
+
+A match keeps its board out of sight until the second player joins, and there is nothing of the
+board to draw while it does. What the waiting player gets instead is the invite link, big and
+selectable, with the button that sends it beside it — **Share** where there is a sheet and
+**Copy** where there is not (UX-3) — since sending the link is the only thing that ends the wait.
+Under it is the way out: _Play this board on your own_ drops the room and hands them the board
+that was dealt, so a player nobody turns up for is not stuck. The same screen carries the
+connecting, room-full and disconnected cases, because all four are "you cannot play yet" and the
+difference is one line of copy.
+
+### Counting a match in (PLAY-8)
+
+Where the board goes, for the five seconds a match counts itself in, there is one numeral, set in
+the UI face at `clamp(88px, 26vw, 128px)` in the accent, under **Get ready** and over a line
+saying that both of you are counting and the board opens at zero. Each second lands on a beat:
+the numeral is keyed on the count, so every second is a new element animating from 1.35 scale and
+0.25 opacity to rest over 400ms, and the count is read off the wall clock every 200ms so a number
+turns within a fifth of a second of its beat. Both keyframes end on the element as the stylesheet
+draws it, so with motion off the numeral is full size and full opacity, changing once a second.
+The element is `#countdown` and carries `data-count`.
+
+### The paused board (PLAY-9)
+
+A panel of the board's own height stands where the board was — **Paused**, who paused it, and
+**Resume** lit for the pauser and, after the grace, for both — so the page does not jump when the
+board goes and comes back. The play area carries `data-paused`, and the panel `data-paused-by` and
+`data-can-resume`, since a paused board has no tiles to hold on to.
+
+### Who won (UX-8)
+
+A finished match takes the panel's full width, with the winner as the first thing in it — **You
+win**, **They win** or **A draw** — and under it, small, how: the two counts and the time on a
+cleared board, _They gave up_ or _They ran out of lives_ on one that ended early (PLAY-6). It is
+28px in the heaviest weight the page loads, a step larger than the status head, in green for a win
+and red for a loss with a draw in the grey that belongs to neither player, each as a 2px edge and
+the heading's colour so nothing rests on a hue alone. A solo board is untouched: `standing` in
+`progress.ts` returns null for one player, which is what the panel switches on. The banner is
+`#finish` and carries `data-result` of `won`, `lost` or `drawn` with `data-how` of `cleared`,
+`conceded` or `lives`.
+
+## Not built
+
+No turning the board: the clues have an orientation only in the sense that a number reads one way
+up, and the original does not turn either. No pencil marks, no undo, and no long-press to plant on
+a touchscreen: the double-tap is the deliberate gesture and a second one would be two ways to get
+a life wrong. No sound.

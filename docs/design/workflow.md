@@ -1,0 +1,344 @@
+# Development workflow
+
+How the project is built, tested, deployed and kept current. What any of it is in service of is
+in [gameplay.md](gameplay.md), [architecture.md](architecture.md) and [interface.md](interface.md).
+
+## Requirements
+
+Only the requirements about the workflow live here, numbered `WF-1` upwards — see
+[DESIGN.md](../../DESIGN.md) for the other three tables and for how the numbering works.
+
+| #    | Requirement                                                                                                                                                           |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WF-1 | Every merge to `main` publishes a new version, and every pull request carries a link to a playable preview of it                                                      |
+| WF-2 | Dependencies and the actions CI runs on are kept current on their own, as pull requests                                                                               |
+| WF-3 | The site answers on a domain of its own, `sweeple.cmp.mov`, and the README sends a reader there                                                                       |
+| WF-4 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                                                           |
+| WF-5 | Test coverage is measured, and a check stops it slipping                                                                                                              |
+| WF-6 | The prose has a house style of its own, written down where it is read                                                                                                 |
+| WF-7 | Several checkouts can run the browser suite at once, and a run never tests a build it did not make                                                                    |
+| WF-8 | Requirement numbers carry a prefix per document, so two branches writing about different parts of the game cannot collide over one                                    |
+| WF-9 | The design record precedes the code: every milestone is built to these documents, and the figures they hold as targets are replaced by measurements as they are taken |
+
+**This project copies Squiggle GB's workflow wholesale**, which is what the brief asked for, and
+every requirement here except WF-9 is that project's requirement with the name changed. The
+reasons are repeated rather than cited, because a reader of this record may not have the other
+one, and because the workflow is the part most worth getting right before the first line of code:
+a pull request with checks, a preview and a review comment on it is the environment the rest of
+the game is built in.
+
+## Building
+
+`npm run build` typechecks and emits a minified, hashed build into `dist/`. There is no
+dictionary chunk to split out, so the build is one application chunk and its CSS, which makes the
+cold visit small: the whole game is the model, the hooks and the views, and the model is a solver
+and a generator of a few hundred lines. `npm run build:single` produces the same game as one
+self-contained HTML file in `dist-single/` through `scripts/inline.mjs`, for contexts that can
+only take a single file (ARCH-1). Sourcemaps come with a build unless `NO_SOURCEMAPS=1` is set,
+which is how CI builds what it publishes — see _Deploying_.
+
+`scripts/inline.mjs` uses function-form replacements and asserts no leftover references survive,
+because `String.replace` interprets `$&` in a replacement string and the built JavaScript contains
+it. Squiggle GB found that one in production.
+
+## Testing
+
+Tests are not optional for a bug fix, and the record claims it: **write the check, run it against
+the broken code to confirm it fails, then fix**, and say so in the pull request. Model-level rules
+get unit tests rather than only browser tests. Where a check in this section exists for a bug that was fixed,
+it has been run against the broken code to confirm it fails, and that claim has to stay true.
+
+The unit suite (Vitest) covers the model, the pure parts of the controller and the deploy
+helpers:
+
+- **The solver** (ARCH-7), technique by technique, on hand-built boards small enough to reason
+  about in a comment beside the test: that a satisfied clue crosses its blanks and a clue with as
+  many blanks as flowers plants them; that a subset settles the bigger clue's private squares both
+  ways; that an overlap settles a clue's own squares from the bounds on the shared patch, and
+  leaves them alone when the bounds allow either; that a what-if refutes a hypothesis within the
+  cap and not one step past it; that `deduce` returns the simplest technique that applies when
+  several do; and that `rate` names the tier of a board built to force each technique. The
+  either-way and deep-chain passes are not built (see _Not built_ in [gameplay.md](gameplay.md)),
+  and a test asserts the solver stops short of a board that needs them rather than guessing.
+- **The generator** (ARCH-3): every invariant under _Generation_ in
+  [architecture.md](architecture.md), across every level and a run of seeds; that the same seed
+  rebuilds the same board and a rejected seed is rejected every time; and that the difficulty
+  table gets harder in the sense it claims — a Medium board forces a subset, a Hard an overlap,
+  an Expert a what-if — with the zero-clue rule and the openings floor holding on each.
+- **The reducer**: every verdict and transition; that a wrong flower costs a life and becomes a
+  cross, that a third ends the board, and that a cross never costs anything (PLAY-3, PLAY-14);
+  that a faded clue's fill crosses only blanks (PLAY-13); that a hint is one hint however many
+  stages are read (PLAY-11); that a new board starts clean (PLAY-12); snapshot round trips; and
+  the history stack — that a player's actions go on it and the game's own do not, that it is
+  bounded, and that a step back is refused into a pause and in a match (ARCH-6).
+- **The hint text** (UX-15): one sentence per technique against a hand-built board, with the
+  numbers in it read off the deduction rather than typed into the test.
+- **The clock** (UX-12, PLAY-9, PLAY-8): that it never reads below zero; that a pause stops it
+  where it stood however long the pause runs, that several pauses add up and the sub-second
+  remainder survives; that a held clock stays at zero however long the wait, starts from zero
+  when released, and is idempotent; and that the five seconds of a count come off nobody's clock
+  at either end, that a pause cancels a count and a resume starts another, and that a board
+  ending mid-count has nothing left to count for.
+- **The match fold** (PLAY-4, PLAY-6): that a flower goes to whoever claimed it first, that a
+  replayed tail changes nothing, that a gap stops the fold, that a claim on a square the solution
+  says is empty plants nothing and advances the sequence, that both players' lives are read from
+  the log, and that a third mistake ends the match with the other player winning.
+- **The other player's flower** (UX-6): that their flowers are queued and mine are not, that a
+  `welcome` backlog is skipped whole and the first live flower after it still blooms, that
+  offering the same log twice queues nothing twice, and that a flurry lands the stalest without a
+  bloom rather than the one on screen; and over fake timers, that a bloom runs and clears, that a
+  second waits, and that `prefers-reduced-motion` lands the lot at once.
+- **The status reading** (UX-7, UX-8): a solo bar and a match split two ways, a player who has
+  planted nothing, a bar that fills, a lost life moving neither segment, and which way `standing`
+  calls a win, a loss and a draw.
+- **The wire guards** in `wire.ts`, because they are the only thing between a hostile client and
+  the event log; **the board code**, round-tripping every level and seed out of a bare code, a
+  fragment or a fragment carrying a room; **the paint path** (UX-2), that a drag between two
+  squares names every square between them; and **the deploy helpers**, that a branch name comes
+  out as a legal preview alias, that it plus the Worker's name fits a DNS label, and that the
+  preview URLs are read back from what wrangler recorded.
+
+The requirement tags get a test of their own, `scripts/requirements.test.ts`, copied from
+Squiggle GB: it fails if a row sits under another document's prefix, if a document's numbering has
+a gap, or if anything in these documents or the code cites a tag no table defines (WF-8). It
+reads the code as well as the four documents, because comments are where citations rot unseen.
+
+The relay suite (`npm run test:worker`) runs against a real Worker under `wrangler dev`, two
+WebSocket clients at a time, because the property the whole design rests on — that one of two
+simultaneous claims wins and the other is told who beat them — cannot be asserted about a pure
+function. It covers joining, a third player turned away, a dropped player taking their own seat
+back, a contested square, gapless numbering, a rejoin replaying only the unseen tail, a mistake
+appended without contest, claims refused once a player's lives are spent, rubbish from a client
+dropped without reaching the log, the pause in every case _The pause, and how it travels_ in
+[architecture.md](architecture.md) names, the concession answering everything sent after it, and
+the rematch settling on one code. The grace has to be short for the lapse case, which is why the
+relay takes it from `PAUSE_GRACE_MS` and this suite is the only thing that sets it. That suite
+needs a state directory of its own — `--persist-to` a fresh path per run — because a Durable
+Object keeps its storage on disk between runs, and a green relay suite proves nothing if it has
+been run twice against the same rooms.
+
+End-to-end tests (Playwright) run against a production build, over three projects — a desktop and
+a phone viewport, plus a **match** project for the two-player specs — so the phone rules are
+checked where they apply rather than asserted about a resized desktop: the tap, the double-tap
+and the right-click (UX-1), a drag painting crosses and a fast drag missing none (UX-2), the
+keyboard (UX-16), a wrong flower costing a life and becoming a cross with the red flash and the
+amber one on a settled square (UX-18), a faded clue filling its blanks, a hint in both stages with
+its highlights on the board and gone afterwards (UX-15), the theme toggle, sharing, reload,
+starting a new board (PLAY-12), finishing one, giving one up, the gutters (UX-5, skipped on
+desktop, the one skip in the suite), no horizontal overflow at 390px, the chrome row and the menus
+at both widths (UX-13), the font sweep (UX-14), and the two links out of the page (UX-10). The
+page object waits for the board code it asked for rather than for any board, so a spec cannot
+pass by looking at the previous puzzle, and it rebuilds the puzzle from the code with the model's
+own generator, which is how a spec knows where the flowers are.
+
+The match project runs against the real Worker under `wrangler dev`, two browser contexts at
+once: that a flower one player plants blooms on the other's screen marked as theirs and counted
+on both bars, that a reload replays none of it (UX-6), that a pause takes the tiles out of both
+pages with only the pauser's Resume live (PLAY-9), that starting a match shows no clue in the DOM
+and no typing reaches the game until the second player joins and the count runs out (PLAY-8),
+that a third mistake ends the match on both screens with the right banner on each, that a
+give-up concedes (PLAY-6), and that a rematch lands both screens on the same new code in the same
+room with a flower still crossing between them afterwards (PLAY-10).
+
+**Each checkout serves on ports of its own, and no run reuses a server it did not start (WF-7).**
+The two servers Playwright brings up — the site, and the relay beside it — take a pair of ports
+derived from the working directory, so worktrees of this repository can run the suite at the same
+time without meeting on one; `SWEEPLE_E2E_PORT` pins the pair where that is wanted. Reuse is off
+for both. What reuse skips is not a second server but the whole command, and the command is
+`npm run build && npm run preview`: a preview left running from earlier means the suite runs
+against whatever was built then, and across worktrees against another branch altogether. With
+reuse off and `--strictPort`, a port still held fails the run and names itself. The preview binds
+`--host 127.0.0.1` explicitly, because without it Vite binds whatever `localhost` resolves to
+first, which on an IPv6-first CI image is `::1` alone while Playwright polls `127.0.0.1` — a
+silent 180-second timeout with no test ever running.
+
+### Coverage (WF-5)
+
+`npm test` measures coverage as it runs: `@vitest/coverage-v8`, a table in the terminal and
+`lcov` plus `json-summary` written to `coverage/`. CI needs no separate step — the `check` job
+runs `npm test`, and the thresholds in `vite.config.ts` are what fails it.
+
+**The thresholds are set from the first real measurement, and only ever go up.** They are the
+measured figures rounded down to whole percent — overall, and a floor of their own for
+`src/model/**`, because the model is the game and it is plain TypeScript with no excuse for a
+gap — recorded here with the date they were taken the day the unit suite first covers the model.
+They are raised when the real number rises, and never lowered to turn a red build green: a
+threshold lowered is the gate taken off.
+
+**What is not measured, and why.** The type-only module, the test fixtures and the one line that
+mounts the app are excluded because there is nothing there to run. The whole of `src/view/**` is
+excluded, and so are the controller modules whose bodies only run against a real DOM, socket or
+clipboard: those are covered by the Playwright suite, which Vitest's instrumentation cannot see,
+so measuring them would report 0% for code that is exercised end to end every CI run. The
+controller ones are named one at a time rather than swept up by a wildcard, so a new hook is
+measured — and drags the number down — until somebody decides otherwise in review, and the
+decision is recorded here when it is taken. `perFile` is passed over because it would have to be
+set at whatever the worst file scores, which is no gate at all.
+
+## Deploying (WF-1)
+
+Merges to `main` publish; pull requests get a preview. Both come out of the `deploy` job in
+`.github/workflows/ci.yml`, which needs `check` and `e2e` to pass first — a preview link nobody
+can trust, or a production deploy of a build that does not typecheck, is worse than none.
+
+The host is a **Cloudflare Worker serving static assets**, uploaded from CI with `wrangler
+deploy` rather than letting Cloudflare build the repo itself, so there is one build to reason
+about. The site Worker is `sweeple` and has no `main` — files to serve and nothing else — so
+`wrangler.jsonc` is barely more than a name and a directory. `main` publishes; any other branch
+runs `wrangler versions upload`, which uploads a version that answers on a preview URL without
+becoming what the custom domain serves, and the job rewrites a single comment on the pull
+request with the branch's aliased preview URL plus the immutable per-version one, rather than
+leaving a stack of dead links. Squiggle GB started on Cloudflare Pages and moved for two reasons
+that apply from the first day here: Cloudflare's own guidance sends new projects to Workers, and
+a Durable Object class cannot be defined inside Pages Functions.
+
+**There are two Workers, and the reason is preview URLs.** Cloudflare does not generate them for a
+Worker that implements a Durable Object. The relay is one, so it lives in `worker/wrangler.jsonc`
+as `sweeple-relay`, code and nothing else, and the site keeps its previews. What it costs is that
+the page cannot assume the relay is wherever it came from: `VITE_RELAY_URL` tells the build where
+the relay answers, CI passes it from a repository variable because the hostname is
+account-specific, and unset it falls back to the page's own origin, which is what `wrangler dev`
+gives you. A preview therefore plays against the **production** relay, which is harmless — a
+room is a board code and a room code, so a preview and production only meet if two people pick
+the same pair — and the relay deploys from `main` only, since deploying one per branch would hand
+two players a different room each.
+
+**A pull request that introduces a Durable Object cannot upload a version at all.** Migrations
+are applied by `wrangler deploy` and refused by `wrangler versions upload` until the migration has
+landed in production, which happens on merge. That is once per new Durable Object class, and the
+pull request that first adds the relay carries a line in its preview comment saying so rather
+than a link. `npm run deploy:check` is `wrangler deploy --dry-run` for both configs, and the
+`check` job runs it after the build, so a Worker config that does not load is a red pull request
+rather than a red `main`; it does not catch the migration case, because nothing is wrong with the
+configuration.
+
+Production answers on **sweeple.cmp.mov** (WF-3), a custom domain attached to the site Worker,
+alongside the `sweeple.<subdomain>.workers.dev` hostname it comes with. Nothing in the build knows
+about it: `base: './'` and a board code in the fragment mean the same artefact serves from any
+origin, so the domain is Cloudflare configuration rather than an environment variable the deploy
+job has to be told about, and a preview at `<branch>-sweeple.<subdomain>.workers.dev` behaves
+exactly as the production site does, share links included. Branch names need sanitising for that
+alias — lowercase letters, numbers and dashes, beginning with a letter, and with the Worker's name
+and a joining dash inside a 63-character DNS label — which `scripts/previewAlias.mjs` does and a
+unit test holds it to. `scripts/previewUrls.mjs` reads the two preview URLs back out of the file
+`WRANGLER_OUTPUT_FILE_PATH` names, because `wrangler versions upload` prints them but offers no
+machine-readable output.
+
+Deployed builds are the `NO_SOURCEMAPS=1` variant, because the repository is private and the
+preview URLs are not, so shipping sourcemaps would publish the source. The sizes of a build and
+of a cold visit are recorded here when the first one is measured.
+
+Setting this up on a fresh account is four things, done once: an API token with the Workers
+_Edit_ permission, that token and the account ID as the `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` repository secrets, the custom domain attached to the site Worker, and
+`RELAY_URL` as a repository **variable** pointing at the relay
+(`wss://sweeple-relay.<subdomain>.workers.dev`). Neither Worker needs creating — the first
+`wrangler deploy` of each makes it. Pull requests from forks skip the job, as do Dependabot's:
+neither can see the secrets, and neither may deploy anyway.
+
+## Dependencies (WF-2)
+
+Dependabot opens the updates as pull requests, weekly, per `.github/dependabot.yml` — npm and the
+workflow actions both. Routine minor and patch bumps are grouped into one pull request each for
+runtime and dev dependencies; majors arrive one at a time, since those are the ones worth reading.
+Each gets the full check suite and no preview.
+
+The versions are Squiggle GB's, taken as they stand on the day this record is written so the two
+projects can be kept in step by the same bot: React 19, Vite 8, Vitest 5 with the matching
+`@vitest/coverage-v8`, ESLint 10 with `typescript-eslint` 8, Prettier 3, wrangler 4, Playwright
+1.56.1 and TypeScript `~6.0.3`. Four of those are not free to move on their own, and the config
+says so where somebody changing it looks:
+
+- **The runtime is the LTS, Node 24**, not the newest release. Squiggle GB tried Node 26 and
+  `npx playwright install --with-deps chromium` hung twice in the same place, so the runtime
+  tracks LTS and `@types/node` tracks the runtime: a new major there is a prompt to move the
+  three `node-version` lines in the same pull request, not a bump to take by itself.
+- **`@vitest/coverage-v8`** is released with `vitest` and its peer range is that exact major, so
+  the two go up together or neither does.
+- **TypeScript stays earlier than 6.1** while typescript-eslint's peer range does.
+- **`@playwright/test` matches the Chromium in the dev environment**, at `/opt/pw-browsers`, so
+  moving it means installing a browser to match rather than editing a number. Never run
+  `playwright install` in that environment.
+
+## Claude in an issue (WF-4)
+
+`.github/workflows/claude.yml` runs `anthropics/claude-code-action` when a comment, issue or review
+mentions `@claude`, and `.github/workflows/claude-code-review.yml` runs the same action over every
+pull request. Only the first of the two does any work on the repository, and it needs two things
+the action's starter template does not give it, both learned on Squiggle GB.
+
+**The job's `permissions:` block is where the runner's token comes from**, and no setting
+elsewhere can widen the result. Pushing a branch needs `contents: write`, opening the pull request
+needs `pull-requests: write`, and writing back to the issue that asked needs `issues: write`; left
+on `contents: read`, `git push` comes back `403: Write access to repository not granted`, and the
+message points at the wrong layer.
+
+**The action allows file edits, read-only git and the GitHub tools, and nothing else.** Every
+command in _Before committing_ in [CLAUDE.md](../../CLAUDE.md) would come back "requires
+approval" in a run with nobody there to approve it, so `claude_args` adds `npm`, `npx`, `node` and
+`git` to that base, and the runner is prepared with `actions/setup-node` and `npm ci` before the
+action on the same Node as `check` in `ci.yml`. Playwright's browser is deliberately not
+pre-installed: `npx playwright install chromium` is one allowed command away on the runs that
+change behaviour, and a 174 MB download is not worth paying on the ones that answer a question.
+
+## House style (WF-6)
+
+The documents have a voice, and it is written down in the `docs-style` skill
+(`.claude/skills/docs-style/SKILL.md`), where an agent picks it up without being told and a person
+can argue with it in review. It is Squiggle GB's skill, copied verbatim: Google's developer
+documentation style guide adapted — second person, present tense, active voice with the actor
+named, the condition before the instruction, sentence-case headings, no `easy` or `simply`, no
+directional language, and link text that says where it goes — with the departures marked as
+departures: British spelling, quotation marks punctuated logically, `19 January 2017` in prose but
+ISO 8601 for a numeric date, spaced em dashes, the serial comma only where it removes an
+ambiguity. It does not repeat CLAUDE.md, which says which document a change belongs in; where the
+two disagree, CLAUDE.md wins.
+
+The skill says of itself that it was written from the Vale ruleset that encodes the guide, because
+the guide's own site was out of reach of the environment it was written in. That still holds here.
+Check it against the guide if you can reach it, and correct what is wrong.
+
+## Order of work (WF-9)
+
+This record was written before the code, and the code is built to it in the order that lets each
+step be tested on its own before the next depends on it. Each milestone is a pull request or two,
+each carries its tests and its design edit, and each replaces any figure this record holds as a
+target with the number it measured. The list goes when the last milestone lands; until then it
+is the map.
+
+1. **The repository.** Squiggle GB's scaffolding with the names changed: `package.json` and the
+   pinned versions under _Dependencies_, the three `tsconfig` files, `eslint.config.js` with the
+   model's `no-restricted-imports` rule, Prettier, Vitest with the coverage gate wired but the
+   thresholds unset, Playwright with the derived ports, `wrangler.jsonc` for the site and
+   `worker/wrangler.jsonc` for the relay, `.github/workflows/ci.yml`, `claude.yml`,
+   `claude-code-review.yml` and `dependabot.yml`, the requirements registry test, and
+   `scripts/inline.mjs`, `previewAlias.mjs` and `previewUrls.mjs` with their tests. CI green on an
+   empty app.
+2. **The model: board and solver.** `types.ts`, `rng.ts`, `grid.ts` and `solver.ts`, with the
+   technique-by-technique suite under _Testing_ against hand-built boards (ARCH-7).
+3. **The model: generator and difficulty.** `generator.ts`, `difficulties.ts` and `code.ts`, the
+   invariants, and the measurement of a deal per level, which decides main thread or worker
+   (_Generation_ in [architecture.md](architecture.md)) and corrects the difficulty table.
+4. **The model: the game.** `game.ts`, `verdict.ts`, `hint.ts`, `progress.ts`, the history stack,
+   and their suites. At the end of this step the whole solo game is testable without a browser.
+5. **The solo game on the screen.** The controller and the view for one player: input (UX-1,
+   UX-2, UX-16), the chrome row and the menus, the status block, the actions, the hint panel, the
+   help dialog, the themes, persistence and the URL, the developer menu, and the desktop and
+   phone e2e projects. First measured coverage, and the thresholds set. The README's screenshot.
+6. **The relay.** `wire.ts`, `worker/index.ts`, `match.ts`, `opponentBloom.ts` and the relay
+   suite, deployed once from `main` so the Durable Object migration lands before any preview
+   needs it.
+7. **The match on the screen.** `useRoom`, `useMatch`, `matchSocket`, the waiting screen, the
+   count-in, the pause, the concession, the banner, the rematch, and the match e2e project.
+8. **Production.** The custom domain, the repository secrets and variable, and the README pointing
+   at the live site (WF-3).
+
+## Not built
+
+**Literal 100% coverage is not built, and is not being aimed at.** What is built is the check,
+pinned at the real number and ratcheting up (WF-5, see _Coverage_). The view layer and the
+browser-bound hooks are covered by Playwright, which Vitest cannot see, so a 100% figure could
+only be bought by excluding them, which hides the gap rather than closing it.
+
+No staging environment beyond the previews; no release tags or changelog beyond the merged pull
+requests, which carry the design edits that are the record of what changed.

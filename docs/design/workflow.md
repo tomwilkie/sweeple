@@ -138,7 +138,12 @@ pass by looking at the previous puzzle, and it rebuilds the puzzle from the code
 own generator, which is how a spec knows where the flowers are.
 
 The match project runs against the real Worker under `wrangler dev`, two browser contexts at
-once: that a flower one player plants blooms on the other's screen marked as theirs and counted
+once. **Its rooms are named at random rather than counted**, because each Playwright worker is a
+process of its own: a counter starts at zero in both, two tests ask for the same room, and the
+relay turns the third and fourth player away with a 409 that reads as a broken match. The relay
+it talks to gets a `--persist-to` path of its own per run, outside the checkout, for the reason
+the relay suite does — a fixed one means the second run finds every room already full. The specs
+are: that a flower one player plants blooms on the other's screen marked as theirs and counted
 on both bars, that a reload replays none of it (UX-6), that a pause takes the tiles out of both
 pages with only the pauser's Resume live (PLAY-9), that starting a match shows no clue in the DOM
 and no typing reaches the game until the second player joins and the count runs out (PLAY-8),
@@ -173,9 +178,9 @@ played through:
 
 |                | Statements | Branches | Functions | Lines  |
 | -------------- | ---------- | -------- | --------- | ------ |
-| Measured       | 96.01%     | 92.41%   | 97.76%    | 97.56% |
+| Measured       | 96.1%      | 92.6%    | 97.35%    | 97.54% |
 | Threshold      | 96%        | 92%      | 97%       | 97%    |
-| `src/model/**` | 97.98%     | 94.69%   | 100%      | 100%   |
+| `src/model/**` | 97.98%     | 94.29%   | 100%      | 100%   |
 | Its threshold  | 97%        | 94%      | 100%      | 100%   |
 
 The gate was checked by raising one threshold above the measured figure and watching the run go
@@ -193,12 +198,13 @@ The controller ones are named one at a time rather than swept up by a wildcard, 
 measured — and drags the number down — until somebody decides otherwise in review, and the
 decision is recorded here when it is taken. Excluded as of 2026-09-18: `share.ts`,
 `useBoardInput.ts`, `useDevMenu.ts`, `useFlash.ts`, `useGame.ts`, `useHash.ts`, `useKeys.ts`,
-`useMenu.ts`, `useRoom.ts`, `useTheme.ts`, `useToast.ts` and `wallClock.ts`, along with
+`useMatch.ts`, `useMenu.ts`, `useRoom.ts`, `useTheme.ts`, `useToast.ts` and `wallClock.ts`,
+along with
 `scripts/testWorker.mjs`, which spawns `wrangler dev` and a test process and has nothing in it a
 unit test could exercise that running it would not. `paintPath.ts`, `storage.ts` and
-`matchSocket.ts` are deliberately not among them: all three are testable without a browser — the
-second against a store the test supplies and the third against a socket it drives itself — and
-all three carry suites of their own. `perFile` is passed over because it would have to be
+`matchSocket.ts` and `opponentBlooms.ts` are deliberately not among them: all four are testable
+without a browser — against a store the test supplies, a socket it drives itself, and fake
+timers — and all four carry suites of their own. `perFile` is passed over because it would have to be
 set at whatever the worst file scores, which is no gate at all.
 
 ## Deploying (WF-1)
@@ -366,38 +372,31 @@ Check it against the guide if you can reach it, and correct what is wrong.
 
 ## Order of work (WF-9)
 
-This record was written before the code, and the code is built to it in the order that lets each
-step be tested on its own before the next depends on it. Each milestone is a pull request or two,
-each carries its tests and its design edit, and each replaces any figure this record holds as a
-target with the number it measured. The list goes when the last milestone lands; until then it
-is the map.
+This record was written before the code, and the code was built to it in the order that let each
+step be tested on its own before the next depended on it. Each milestone was a pull request, each
+carried its tests and its design edit, and each replaced any figure this record held as a target
+with the number it measured.
 
-1. **The repository.** Squiggle GB's scaffolding with the names changed: `package.json` and the
-   pinned versions under _Dependencies_, the three `tsconfig` files, `eslint.config.js` with the
-   model's `no-restricted-imports` rule, Prettier, Vitest with the coverage gate wired but the
-   thresholds unset, Playwright with the derived ports, `wrangler.jsonc` for the site and
-   `worker/wrangler.jsonc` for the relay, `.github/workflows/ci.yml`, `claude.yml`,
-   `claude-code-review.yml` and `dependabot.yml`, the requirements registry test, and
-   `scripts/inline.mjs`, `previewAlias.mjs` and `previewUrls.mjs` with their tests. CI green on an
-   empty app.
-2. **The model: board and solver.** `types.ts`, `rng.ts`, `grid.ts` and `solver.ts`, with the
-   technique-by-technique suite under _Testing_ against hand-built boards (ARCH-7).
-3. **The model: generator and difficulty.** `generator.ts`, `difficulties.ts` and `code.ts`, the
-   invariants, and the measurement of a deal per level, which decides main thread or worker
-   (_Generation_ in [architecture.md](architecture.md)) and corrects the difficulty table.
-4. **The model: the game.** `game.ts`, `verdict.ts`, `hint.ts`, `progress.ts`, the history stack,
-   and their suites. At the end of this step the whole solo game is testable without a browser.
-5. **The solo game on the screen.** The controller and the view for one player: input (UX-1,
-   UX-2, UX-16), the chrome row and the menus, the status block, the actions, the hint panel, the
-   help dialog, the themes, persistence and the URL, the developer menu, and the desktop and
-   phone e2e projects. First measured coverage, and the thresholds set. The README's screenshot.
-6. **The relay.** `wire.ts`, `worker/index.ts`, `match.ts`, `opponentBloom.ts` and the relay
-   suite, deployed once from `main` so the Durable Object migration lands before any preview
-   needs it.
-7. **The match on the screen.** `useRoom`, `useMatch`, `matchSocket`, the waiting screen, the
-   count-in, the pause, the concession, the banner, the rematch, and the match e2e project.
-8. **Production.** The custom domain, the repository secrets and variable, and the README pointing
-   at the live site (WF-3).
+**Seven of the eight are built**, in this order: the repository and CI green on an empty app; the
+board and the solver; the generator, the difficulty table and the board code; the game as a pure
+reducer; the solo game on the screen; the relay; and the match on the screen. What each one
+measured, and what it corrected, is in the pull request that landed it and in the sections of
+these documents it edited.
+
+**The eighth is production (WF-3), and it is not code.** It is four things on a Cloudflare
+account, done once:
+
+1. An API token with the Workers _Edit_ permission.
+2. That token and the account ID as the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+   repository secrets.
+3. `sweeple.cmp.mov` attached to the site Worker as a custom domain.
+4. `RELAY_URL` as a repository **variable**, pointing at
+   `wss://sweeple-relay.<subdomain>.workers.dev`.
+
+Neither Worker needs creating: the first `wrangler deploy` of each makes it. Until the secrets
+exist the `deploy` job fails while `check`, `e2e` and `relay` pass, and until the relay has been
+deployed from `main` once there is no relay for a preview to talk to — migrations are applied by
+`wrangler deploy` and the job runs it on `main` only.
 
 ## Not built
 

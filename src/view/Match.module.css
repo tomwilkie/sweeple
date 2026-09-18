@@ -1,0 +1,131 @@
+.panel {
+  display: grid;
+  gap: 14px;
+  place-items: center;
+  min-height: 320px;
+  padding: 24px var(--gutter);
+  background: var(--paper-sunk);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.head {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.line {
+  margin: 0;
+  max-width: 34em;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.link {
+  width: 100%;
+  max-width: 420px;
+  padding: 10px 12px;
+  background: var(--tile);
+  border: 1px solid var(--edge-strong);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.button {
+  padding: 10px 16px;
+  background: var(--accent-wash);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.button[data-quiet='true'] {
+  background: transparent;
+  border-color: var(--edge-strong);
+  color: var(--ink-soft);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* One numeral where the board goes, set in the UI face (UX-14). */
+.count {
+  font-family: var(--font-ui);
+  font-size: clamp(88px, 26vw, 128px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.beat {
+  display: block;
+  animation: land 400ms ease-out both;
+}
+
+@keyframes land {
+  from {
+    transform: scale(1.35);
+    opacity: 0.25;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* The winner, first thing in the panel, a step larger than the status head. */
+.finish {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 16px;
+  border: 2px solid var(--edge-strong);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.finish[data-result='won'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.finish[data-result='lost'] {
+  border-color: var(--wrong);
+  color: var(--wrong);
+}
+
+.finish[data-result='drawn'] {
+  border-color: var(--ink-faint);
+  color: var(--ink-soft);
+}
+
+.verdict {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.how {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}

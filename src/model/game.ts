@@ -336,7 +336,14 @@ function continuesGesture(last: Action | null, action: Action): boolean {
 
 export function historyReducer(puzzle: Puzzle, history: History, action: Action): History {
   const present = gameReducer(puzzle, history.present, action);
-  if (present === history.present) return { ...history, last: action };
+
+  // An action that changed nothing hands back the very same history, not a copy of it. The
+  // game keeps itself straight with idempotent actions — the clock says what it wants every
+  // render, and a pause the relay repeats is a no-op — and a new object for each of those is
+  // a new render, which is a new effect, which is a loop. This cost a blank page once.
+  if (present === history.present) {
+    return isPlayers(action) ? { ...history, last: action } : history;
+  }
 
   if (!isPlayers(action)) return { present, past: history.past, last: action };
 

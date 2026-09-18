@@ -44,6 +44,7 @@ export default defineConfig({
         'src/controller/useGame.ts',
         'src/controller/useHash.ts',
         'src/controller/useKeys.ts',
+        'src/controller/useMatch.ts',
         'src/controller/useMenu.ts',
         'src/controller/useRoom.ts',
         'src/controller/useTheme.ts',

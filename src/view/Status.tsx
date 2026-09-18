@@ -59,9 +59,11 @@ export interface StatusProps {
   readonly progress: Progress;
   /** The relay's own news, which lives here once a match has started. */
   readonly note: string | null;
+  /** The banner a finished match takes the panel's full width for (UX-8). */
+  readonly finish?: React.ReactNode;
 }
 
-export function Status({ progress, note }: StatusProps) {
+export function Status({ progress, note, finish }: StatusProps) {
   const width = (of: number) => `${progress.total === 0 ? 0 : (of / progress.total) * 100}%`;
 
   return (
@@ -73,9 +75,11 @@ export function Status({ progress, note }: StatusProps) {
       {...(progress.how === null ? {} : { 'data-outcome': progress.how })}
       aria-label="Where the board stands"
     >
-      <h2 className={styles.head}>
-        {progress.how === null ? 'Plant every flower' : ENDINGS[progress.how]}
-      </h2>
+      {finish ?? (
+        <h2 className={styles.head}>
+          {progress.how === null ? 'Plant every flower' : ENDINGS[progress.how]}
+        </h2>
+      )}
 
       <div
         className={styles.bar}

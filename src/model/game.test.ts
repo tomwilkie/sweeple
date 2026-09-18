@@ -583,6 +583,28 @@ describe('stepping an action back (ARCH-6)', () => {
     expect(canStepBack(history, false)).toBe(false);
   });
 
+  it('keeps a refused action off the stack, but remembers it for the gesture', () => {
+    const { puzzle } = start();
+    // A tap on a clue tile is refused, so nothing goes on the stack — but it is still the
+    // player's own action, and a plant right after it is a double-tap on that square.
+    const history = steps(puzzle, cross(0));
+
+    expect(history.past).toHaveLength(0);
+    expect(history.last).toEqual(cross(0));
+    expect(canStepBack(history, false)).toBe(false);
+  });
+
+  it('hands back the very same history when the game\u2019s own action changed nothing', () => {
+    const { puzzle } = start();
+    const history = steps(puzzle, { type: 'clock', running: false, now: 0 });
+
+    // Not a copy: an idempotent action that returns a new object every time is a new render
+    // every time, which is an effect every time, which is a loop.
+    expect(historyReducer(puzzle, history, { type: 'clock', running: false, now: 1 })).toBe(
+      history,
+    );
+  });
+
   it('starts a new stack on a new board', () => {
     const { puzzle } = start();
 

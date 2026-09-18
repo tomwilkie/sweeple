@@ -354,8 +354,13 @@ export class Room implements DurableObject {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const path = new URL(request.url).pathname.replace(/^\/+/, '');
+    // The root is not a room, and answers 200 so that a health check has something to ask.
+    // A room asked for without an upgrade is the case that gets 426.
     if (path === '') {
-      return new Response('The Sweeple relay takes WebSocket connections only.', { status: 426 });
+      return new Response('The Sweeple relay.', {
+        status: 200,
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      });
     }
 
     // The room is named by the board code and the room code together, which is why a rematch

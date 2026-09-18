@@ -91,8 +91,10 @@ function nextRoom(): string {
 }
 
 beforeAll(async () => {
-  const response = await fetch(`http://127.0.0.1:${PORT}/`);
-  expect(response.status).toBe(426);
+  // The root is not a room, so it answers plainly: it is what a health check asks.
+  expect((await fetch(`http://127.0.0.1:${PORT}/`)).status).toBe(200);
+  // A room asked for without an upgrade is the case that gets 426.
+  expect((await fetch(`http://127.0.0.1:${PORT}/easy-1/room`)).status).toBe(426);
 });
 
 afterEach(() => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import styles from './App.module.css';
 import { Actions } from './Actions.tsx';
 import { Board } from './Board.tsx';
@@ -7,12 +7,16 @@ import { DevMenu } from './DevMenu.tsx';
 import { HelpDialog } from './HelpDialog.tsx';
 import { HintPanel } from './HintPanel.tsx';
 import { GitHubCorner } from './GitHubCorner.tsx';
+import { Countdown } from './Countdown.tsx';
+import { Finish } from './Finish.tsx';
+import { Paused } from './Paused.tsx';
 import { Status } from './Status.tsx';
+import { Waiting } from './Waiting.tsx';
 import { SENT, SHARE_LABELS, TAGLINE } from './messages.ts';
-import { formatCode } from '../model/code.ts';
-import { canStepBack as canStep, clueIsDone } from '../model/game.ts';
+import { formatCode, parseCode } from '../model/code.ts';
+import { COUNTDOWN_MS, canStepBack as canStep, clueIsDone, countdownLeft } from '../model/game.ts';
 import { hintView } from '../model/hint.ts';
-import { progressOf } from '../model/progress.ts';
+import { progressOf, standing } from '../model/progress.ts';
 import { isOver, verdictOf } from '../model/verdict.ts';
 import type { LevelId } from '../model/types.ts';
 import { useBoardInput } from '../controller/useBoardInput.ts';
@@ -24,7 +28,11 @@ import { useMenu } from '../controller/useMenu.ts';
 import { useTheme } from '../controller/useTheme.ts';
 import { useToast } from '../controller/useToast.ts';
 import { hasShareSheet, sendLink } from '../controller/share.ts';
-import { useWallSeconds } from '../controller/wallClock.ts';
+import { useMatch, useReducedMotion } from '../controller/useMatch.ts';
+import { useRoom } from '../controller/useRoom.ts';
+import { OpponentBlooms } from '../controller/opponentBlooms.ts';
+import { useWallFifths, useWallSeconds } from '../controller/wallClock.ts';
+import type { Event } from '../model/wire.ts';
 
 const REPOSITORY = 'https://github.com/tomwilkie/sweeple';
 const SUNFLOWERS = 'https://sunflowersgame.com';
@@ -58,6 +66,76 @@ export function App() {
   const code = loaded === null ? '' : formatCode(loaded.code);
 
   const dispatch = game.dispatch;
+  const room = useRoom(loaded?.code ?? null, game.newGrid);
+  const match = useMatch(code === '' ? null : code, room.room, store);
+  const reducedMotion = useReducedMotion();
+
+  // Nothing here is a flag of its own: `waiting` comes out of the relay's roster and the log,
+  // and the App derives the rest from it (PLAY-8).
+  const inMatch = match !== null;
+  const waiting = match?.waiting ?? false;
+
+  // A pause and a concession are the relay's to settle, so the screen applies what it is told
+  // rather than what it pressed.
+  const pause = match?.pause ?? null;
+  const finishedByRelay = (match?.conceded ?? null) !== null;
+
+  // The count is read off the wall clock five times a second, so a number turns within a
+  // fifth of a second of its beat (PLAY-8).
+  const fifths = useWallFifths();
+  const counting = state === null ? 0 : countdownLeft(state, fifths * 200);
+
+  // While a match is waiting, paused or counting, the board is not rendered at all: the
+  // hiding is real, not a curtain, so there are no clues in the page to read out of devtools
+  // (PLAY-8, PLAY-9).
+  const boardHidden = waiting || pause !== null || counting > 0;
+
+  // The other player's flowers land through a clock of their own, read as an external source
+  // rather than copied into state (UX-6).
+  const blooms = useMemo(() => new OpponentBlooms(), []);
+  useEffect(() => () => blooms.stop(), [blooms]);
+
+  const applyEvent = useCallback(
+    (event: Event) => {
+      if (event.kind === 'mistake') {
+        dispatch({
+          type: 'mistake',
+          by: event.seat === (match?.me ?? 0) ? 'you' : 'them',
+          now: Date.now(),
+        });
+        return;
+      }
+      dispatch({
+        type: 'claimed',
+        index: event.square,
+        by: event.seat === (match?.me ?? 0) ? 'you' : 'them',
+        now: Date.now(),
+        contested: claimed.current.has(event.square) && event.seat !== (match?.me ?? 0),
+      });
+    },
+    [dispatch, match?.me],
+  );
+
+  // The squares this client has claimed and not yet heard back about, which is the whole of
+  // what makes `theirs` a verdict rather than a flower lifted off the screen.
+  useEffect(() => {
+    if (match === null || match.seat === null) return;
+    blooms.offer(match.events, match.seat, match.caughtUpTo, {
+      land: applyEvent,
+      reducedMotion,
+    });
+  }, [blooms, match, applyEvent, reducedMotion]);
+
+  const bloomState = useSyncExternalStore(blooms.subscribe, blooms.getSnapshot, blooms.getSnapshot);
+
+  const claimed = useRef<Set<number>>(new Set());
+
+  // Held in a ref so that the pointer and keyboard callbacks do not have to be rebuilt on
+  // every message the relay sends.
+  const matchRef = useRef(match);
+  useEffect(() => {
+    matchRef.current = match;
+  }, [match]);
 
   const tap = useCallback(
     (index: number) => {
@@ -80,7 +158,25 @@ export function App() {
         if (clueIsDone(puzzle, state.marks, index)) dispatch({ type: 'fillAround', index });
         return;
       }
-      dispatch({ type: 'plant', index, now: Date.now(), relayed: false });
+
+      if (matchRef.current === null) {
+        dispatch({ type: 'plant', index, now: Date.now(), relayed: false });
+        return;
+      }
+
+      // A plant commits nowhere until the relay answers: a square that is a flower is sent
+      // rather than drawn, and lands only when an event comes back saying whose it is. That
+      // is what makes `theirs` a verdict without ever taking a flower off the screen that had
+      // already appeared on it. A mistake is drawn at once, since nobody can contest one.
+      const verdict = verdictOf(puzzle, state, index);
+      if (verdict === 'planted') {
+        claimed.current.add(index);
+        matchRef.current.send({ type: 'claim', square: index });
+        return;
+      }
+
+      dispatch({ type: 'plant', index, now: Date.now(), relayed: true });
+      if (verdict === 'wrong') matchRef.current.send({ type: 'mistake' });
     },
     [dispatch, puzzle, state],
   );
@@ -100,19 +196,108 @@ export function App() {
   const handlers = useMemo(() => ({ tap, plant, paint }), [tap, plant, paint]);
   const input = useBoardInput(handlers, puzzle?.size ?? 1);
   const keyHandlers = useMemo(() => ({ cross: tap, plant }), [tap, plant]);
-  const { cursor } = useKeys(puzzle?.size ?? 1, keyHandlers, puzzle !== null && !helpOpen);
+  // The keyboard reaches nothing while the board is out of sight (PLAY-8, PLAY-9).
+  const { cursor } = useKeys(
+    puzzle?.size ?? 1,
+    keyHandlers,
+    puzzle !== null && !helpOpen && !boardHidden,
+  );
+
+  useEffect(() => {
+    if (match === null) return;
+    if (pause === null) dispatch({ type: 'resume', now: Date.now() });
+    else {
+      dispatch({
+        type: 'pause',
+        by: pause.by === match.me ? 'you' : 'them',
+        forMs: pause.forMs,
+        now: Date.now(),
+      });
+    }
+  }, [dispatch, pause, match]);
+
+  const conceded = match?.conceded ?? null;
+  useEffect(() => {
+    if (match === null || conceded === null) return;
+    dispatch({
+      type: 'giveUp',
+      now: Date.now(),
+      by: conceded.by === match.me ? 'you' : 'them',
+    });
+  }, [dispatch, conceded, match]);
+
+  // A rematch settled on the relay moves both screens, the one that pressed nothing included.
+  const rematchCode = match?.rematch ?? null;
+  const moveTo = room.moveTo;
+  useEffect(() => {
+    if (rematchCode === null) return;
+    const next = parseCode(rematchCode);
+    if (next !== null && formatCode(next) !== code) moveTo(next);
+  }, [rematchCode, code, moveTo]);
 
   // The clock is held rather than restarted, and the effect says what it wants every render
   // rather than tracking what it last said — the reducer is idempotent on purpose (PLAY-8).
-  const clockRuns = puzzle !== null && state !== null && !isOver(puzzle, state);
+  // It runs only when the board is on the screen, so the wait, the count and the pause cost
+  // neither player: the clock starts at the end of the count on a match opening, and holds
+  // where the pause froze it until the count runs out on a resume (PLAY-8, PLAY-9).
+  const clockRuns = puzzle !== null && state !== null && !boardHidden && !isOver(puzzle, state);
   useEffect(() => {
     if (puzzle === null) return;
     dispatch({ type: 'clock', running: clockRuns, now: Date.now() });
   }, [dispatch, clockRuns, puzzle]);
 
+  // A count runs the moment the second player joins, and again when a pause lifts. It is
+  // local to each screen and deliberately not relayed: each counts on its own clock from the
+  // moment it hears the news, which costs exactness and buys a protocol that is a log of
+  // flowers and pauses rather than a clock synchroniser.
+  const countable = inMatch && !waiting && pause === null && !finishedByRelay;
+  useEffect(() => {
+    if (!countable) return;
+    dispatch({ type: 'countdown', until: Date.now() + COUNTDOWN_MS });
+  }, [dispatch, countable]);
+
   const flash = useFlash(state?.verdict ?? null);
-  const progress = puzzle && state ? progressOf(puzzle, state, now, 1) : null;
+  const progress = puzzle && state ? progressOf(puzzle, state, now, inMatch ? 2 : 1) : null;
+  const result = progress && state ? standing(progress, state) : null;
   const hint = puzzle && state?.hint ? hintView(puzzle, state.hint) : null;
+
+  const finished = progress?.finished ?? false;
+
+  // In a match the first press arms Give up and the label becomes "Concede the match?"; the
+  // second concedes. An armed button never outlives the moment it was pressed in, so a pause,
+  // a count and a board that has ended all disarm it (PLAY-6).
+  const [pressedGiveUp, setPressedGiveUp] = useState(false);
+  // Derived rather than cleared in an effect: a pause, a count and a board that has ended all
+  // disarm it by being true, and nothing has to remember to say so.
+  const armed = pressedGiveUp && pause === null && counting === 0 && !finished;
+
+  const onGiveUp = useCallback(() => {
+    if (!inMatch) {
+      dispatch({ type: 'giveUp', now: Date.now(), by: 'you' });
+      return;
+    }
+    if (!armed) {
+      setPressedGiveUp(true);
+      return;
+    }
+    // A concession is the one client message that does not wait for the relay's answer: a
+    // forfeit cannot be refused, and a client that needed leave to stop playing would be the
+    // worse thing to ship (ARCH-5).
+    setPressedGiveUp(false);
+    dispatch({ type: 'giveUp', now: Date.now(), by: 'you' });
+    match?.send({ type: 'concede' });
+  }, [armed, dispatch, inMatch, match]);
+
+  // The relay's own news is one short line in the panel once a match has started; the waiting
+  // screen carries the same states in full while a match is short of a player.
+  const relayNote =
+    match === null || waiting
+      ? null
+      : match.connection === 'open'
+        ? null
+        : match.connection === 'connecting'
+          ? 'Connecting…'
+          : 'Disconnected. Trying again.';
 
   const link = `${window.location.origin}${window.location.pathname}#${code}`;
   const labels = hasShareSheet() ? SHARE_LABELS.sheet : SHARE_LABELS.clipboard;
@@ -130,28 +315,59 @@ export function App() {
 
     // Rematch is the first item while it is there, because after a finish it is what the menu
     // is being opened for. It is not in the page at all until the board has ended (UX-17).
-    if (progress?.finished) {
+    if (finished && loaded !== null) {
       items.push({
         id: 'rematch',
         name: 'Rematch',
-        second: 'a new board at this level',
-        onSelect: () => loaded && game.newGrid(loaded.code.level),
+        second: inMatch ? 'a new board, both of you on it' : 'a new board at this level',
+        onSelect: () => {
+          if (!inMatch) {
+            game.newGrid(loaded.code.level);
+            return;
+          }
+          // The code of the next board crosses the wire and the relay settles which one, so
+          // the screen that pressed nothing is carried along (PLAY-10). Neither screen moves
+          // itself until the relay has answered.
+          const next = game.mintCode(loaded.code.level);
+          if (next !== null) match?.send({ type: 'rematch', code: next });
+        },
       });
     }
 
     items.push({
       id: 'share',
-      name: labels.share,
-      second: 'a link to this exact board',
+      name: inMatch ? labels.invite : labels.share,
+      second: inMatch ? 'the link that joins you on this board' : 'a link to this exact board',
       onSelect: onShare,
     });
+
+    if (inMatch) {
+      items.push({
+        id: 'leave',
+        name: 'Leave the match',
+        second: 'keep the board and play it on your own',
+        onSelect: room.leaveMatch,
+      });
+    } else if (loaded !== null) {
+      // Start a match is in the Share menu, which is where somebody looks when they want to
+      // play the board with another person (UX-9). Starting one sends the invite in the same
+      // gesture, because sending it is the next thing anybody wants.
+      items.push({
+        id: 'start-match',
+        name: 'Start a match',
+        second: 'a new board, hidden until you both have it',
+        onSelect: () => {
+          const started = room.startMatch(loaded.code.level);
+          if (started !== null) onShare();
+        },
+      });
+    }
+
     return items;
-  }, [progress?.finished, labels.share, onShare, game, loaded]);
+  }, [finished, loaded, inMatch, labels, onShare, game, match, room]);
 
   const onNewGrid = useCallback((level: LevelId) => void game.newGrid(level), [game]);
   const onOpenCode = useCallback((text: string) => game.openCode(text), [game]);
-
-  const finished = progress?.finished ?? false;
 
   return (
     <>
@@ -178,13 +394,39 @@ export function App() {
           onWordmarkPointerDown={dev.onWordmarkPointerDown}
         />
 
-        {progress === null ? null : <Status progress={progress} note={null} />}
+        {progress === null ? null : (
+          <Status
+            progress={progress}
+            note={relayNote}
+            finish={
+              result === null || progress.how === null ? null : (
+                <Finish result={result} how={progress.how} progress={progress} />
+              )
+            }
+          />
+        )}
 
-        <div className={styles.play}>
+        <div className={styles.play} data-paused={String(pause !== null)}>
           {puzzle === null || state === null ? (
             <p className={styles.dealing} id="dealing">
               {game.dealing ? 'Dealing a board…' : 'No board.'}
             </p>
+          ) : waiting ? (
+            <Waiting
+              connection={match?.connection ?? 'connecting'}
+              link={room.link}
+              shareLabel={labels.short}
+              onShare={onShare}
+              onPlayAlone={room.leaveMatch}
+            />
+          ) : pause !== null && match !== null ? (
+            <Paused
+              byYou={pause.by === match.me}
+              canResume={pause.by === match.me || pause.forMs >= pause.graceMs}
+              onResume={() => match.send({ type: 'resume' })}
+            />
+          ) : counting > 0 ? (
+            <Countdown left={counting} />
           ) : (
             <Board
               puzzle={puzzle}
@@ -193,22 +435,31 @@ export function App() {
               hint={hint}
               cursor={cursor}
               cleared={progress?.how === 'cleared'}
+              bloom={bloomState.playing?.kind === 'claim' ? bloomState.playing.square : null}
               handlers={input}
             />
           )}
         </div>
 
-        {puzzle === null || state === null ? null : (
+        {puzzle === null || state === null || waiting || counting > 0 ? null : (
           <Actions
-            first={{
-              label: 'Hint',
-              onPress: () => dispatch({ type: 'hint', press: 'hint' }),
-              disabled: finished,
-            }}
+            first={
+              inMatch
+                ? {
+                    label: 'Pause',
+                    onPress: () => match?.send({ type: 'pause' }),
+                    disabled: finished || pause !== null,
+                  }
+                : {
+                    label: 'Hint',
+                    onPress: () => dispatch({ type: 'hint', press: 'hint' }),
+                    disabled: finished,
+                  }
+            }
             giveUp={{
-              label: 'Give up',
-              onPress: () => dispatch({ type: 'giveUp', now: Date.now(), by: 'you' }),
-              armed: false,
+              label: armed ? 'Concede the match?' : 'Give up',
+              onPress: onGiveUp,
+              armed,
               disabled: finished,
             }}
             verdict={
@@ -244,8 +495,12 @@ export function App() {
       {dev.open && loaded !== null ? (
         <DevMenu
           code={code}
-          canStepBack={canStep(loaded.history, false)}
-          why={null}
+          canStepBack={canStep(loaded.history, inMatch)}
+          why={
+            inMatch
+              ? 'A step back is off in a match: the relay log is append-only, and the other player has already been shown the claim.'
+              : null
+          }
           onStepBack={game.stepBack}
           onClose={dev.close}
         />

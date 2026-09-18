@@ -24,16 +24,32 @@ export class BoardPage {
 
   /** Opens a board by its code and waits for that board, not for any board. */
   static async open(page: Page, code: string): Promise<BoardPage> {
+    const board = BoardPage.of(page, code);
+    await page.goto(`/#${code}`);
+    await board.settled();
+    return board;
+  }
+
+  /**
+   * Opens a board with a room on the end of it, which is how a spec seats two players on one
+   * board. It does not wait for the board: a match keeps it out of sight until the second
+   * player joins (PLAY-8), so the caller waits for whichever panel it expects.
+   */
+  static async openRoom(page: Page, code: string, room: string): Promise<BoardPage> {
+    const board = BoardPage.of(page, code);
+    await page.goto(`/#${code}/${room}`);
+    return board;
+  }
+
+  /** The page object for a code, with the puzzle rebuilt from it by the model's generator. */
+  private static of(page: Page, code: string): BoardPage {
     const parsed = parseCode(code);
     if (parsed === null) throw new Error(`${code} is not a board code`);
 
     const puzzle = generate(parsed.level, parsed.seed);
     if (puzzle === null) throw new Error(`${code} yields no board, so no spec can use it`);
 
-    await page.goto(`/#${code}`);
-    const board = new BoardPage(page, code, puzzle);
-    await board.settled();
-    return board;
+    return new BoardPage(page, code, puzzle);
   }
 
   /** Waits until the board on screen is the one this object was built for. */

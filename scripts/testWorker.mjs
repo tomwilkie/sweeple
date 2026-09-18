@@ -50,9 +50,7 @@ function stop(code) {
 async function answering(url, until) {
   while (Date.now() < until) {
     try {
-      const response = await fetch(url);
-      // 426 is the relay saying it takes WebSockets only, which means it is up.
-      if (response.status === 426 || response.ok) return true;
+      if ((await fetch(url)).ok) return true;
     } catch {
       // Not yet.
     }

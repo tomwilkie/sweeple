@@ -69,15 +69,18 @@ function loadedReducer(loaded: Loaded | null, event: Event): Loaded | null {
       };
     }
 
-    case 'play':
-      return loaded === null
-        ? null
-        : { ...loaded, history: historyReducer(loaded.puzzle, loaded.history, event.action) };
+    case 'play': {
+      if (loaded === null) return null;
+      const history = historyReducer(loaded.puzzle, loaded.history, event.action);
+      // The same history means the same board, and the same object: see `historyReducer`.
+      return history === loaded.history ? loaded : { ...loaded, history };
+    }
 
-    case 'back':
-      return loaded === null
-        ? null
-        : { ...loaded, history: stepHistoryBack(loaded.history, false) };
+    case 'back': {
+      if (loaded === null) return null;
+      const history = stepHistoryBack(loaded.history, false);
+      return history === loaded.history ? loaded : { ...loaded, history };
+    }
   }
 }
 
@@ -105,6 +108,12 @@ export interface Game {
   readonly dispatch: (action: Action) => void;
   /** Deals a fresh board at a level, and returns the code it moved to. */
   readonly newGrid: (level: LevelId) => string | null;
+  /**
+   * Deals a board at a level and hands back its code **without moving to it**. A rematch
+   * needs that: the code crosses the wire, the relay settles which one, and both screens move
+   * when it answers (PLAY-10).
+   */
+  readonly mintCode: (level: LevelId) => string | null;
   /** Opens a board by its code, from the help dialog's field. */
   readonly openCode: (text: string) => boolean;
   readonly stepBack: () => void;
@@ -177,6 +186,14 @@ export function useGame(store: Storage | null): Game {
     [deal, setHash, store, room],
   );
 
+  const mintCode = useCallback((level: LevelId): string | null => {
+    for (let tried = 0; tried < SEEDS_TRIED; tried += 1) {
+      const seed = mintSeed();
+      if (generate(level, seed) !== null) return formatCode({ level, seed });
+    }
+    return null;
+  }, []);
+
   const openCode = useCallback(
     (text: string): boolean => {
       const asked = parseLocation(text);
@@ -204,5 +221,5 @@ export function useGame(store: Storage | null): Game {
     saveGame(formatCode(loaded.code), snapshotOf(state, Date.now()), store);
   }, [loaded, state, store]);
 
-  return { loaded, dealing, dispatch, newGrid, openCode, stepBack, room };
+  return { loaded, dealing, dispatch, newGrid, mintCode, openCode, stepBack, room };
 }

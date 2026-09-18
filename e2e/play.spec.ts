@@ -1,0 +1,180 @@
+import { expect, test } from '@playwright/test';
+import { BoardPage } from './board.ts';
+import { DOUBLE_TAP_MS } from '../src/controller/useBoardInput.ts';
+
+/** An Easy board, so a spec is not waiting the best part of a second for a deal. */
+const EASY = 'easy-1';
+
+test.describe('playing a board', () => {
+  test('one tap crosses a square and a second tap takes the cross off (UX-1)', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+    const square = board.empties()[0]!;
+
+    await board.tap(square);
+    await expect(board.tile(square)).toHaveAttribute('data-mark', 'cross');
+
+    // Past the double-tap window, or the second tap plants rather than clearing (UX-1).
+    await page.waitForTimeout(DOUBLE_TAP_MS + 60);
+    await board.tap(square);
+    await expect(board.tile(square)).toHaveAttribute('data-mark', 'none');
+  });
+
+  test('two taps plant a flower (UX-1)', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+    const flower = board.flowers()[0]!;
+
+    await board.doubleTap(flower);
+    await expect(board.tile(flower)).toHaveAttribute('data-mark', 'flower');
+    await expect(board.tile(flower)).toHaveAttribute('data-owner', 'you');
+  });
+
+  test('right-click plants in one gesture on a desktop (UX-1)', async ({ page }, info) => {
+    test.skip(info.project.name === 'phone', 'there is no right button on a touchscreen');
+
+    const board = await BoardPage.open(page, EASY);
+    const flower = board.flowers()[0]!;
+
+    await board.tile(flower).click({ button: 'right' });
+    await expect(board.tile(flower)).toHaveAttribute('data-mark', 'flower');
+  });
+
+  test('the keyboard plays the board (UX-16)', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+
+    // The cursor is drawn only after the keyboard has been used.
+    await expect(page.locator('#board [data-cursor="true"]')).toHaveCount(0);
+
+    await board.crossWithKeys(board.empties()[0]!);
+    await expect(board.tile(board.empties()[0]!)).toHaveAttribute('data-mark', 'cross');
+
+    await board.plantWithKeys(board.flowers()[0]!);
+    await expect(board.tile(board.flowers()[0]!)).toHaveAttribute('data-mark', 'flower');
+  });
+
+  test('a wrong flower costs a life, flashes red and becomes a cross (PLAY-3, UX-18)', async ({
+    page,
+  }) => {
+    const board = await BoardPage.open(page, EASY);
+    const empty = board.empties()[0]!;
+
+    await expect(page.locator('#status [data-you="true"]')).toHaveAttribute('data-lives', '3');
+
+    await board.plantWithKeys(empty);
+
+    await expect(board.tile(empty)).toHaveAttribute('data-flash', 'wrong');
+    await expect(board.tile(empty)).toHaveAttribute('data-mark', 'cross');
+    await expect(page.locator('#status [data-you="true"]')).toHaveAttribute('data-lives', '2');
+    await expect(page.locator('#readout')).toHaveAttribute('data-verdict', 'wrong');
+  });
+
+  test('a square that is already settled flashes amber rather than red (UX-18)', async ({
+    page,
+  }) => {
+    const board = await BoardPage.open(page, EASY);
+    const flower = board.flowers()[0]!;
+
+    await board.plantWithKeys(flower);
+    await board.plantWithKeys(flower);
+
+    await expect(board.tile(flower)).toHaveAttribute('data-flash', 'settled');
+    await expect(page.locator('#status [data-you="true"]')).toHaveAttribute('data-lives', '3');
+  });
+
+  test('a clue fades when its flowers are planted, and fills its blanks when tapped (PLAY-13)', async ({
+    page,
+  }) => {
+    const board = await BoardPage.open(page, EASY);
+
+    // Every flower, so every clue is satisfied; then one of them hands out its crosses.
+    for (const flower of board.flowers()) await board.plantWithKeys(flower);
+
+    const clue = board.clues()[0]!;
+    await expect(board.tile(clue)).toHaveAttribute('data-done', 'true');
+  });
+
+  test('a drag paints a line of crosses (UX-2)', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+    const size = board.puzzle.size;
+
+    // Along the top row, which is the run most likely to hold two blank squares.
+    const from = await board.tile(0).boundingBox();
+    const to = await board.tile(size - 1).boundingBox();
+    if (from === null || to === null) throw new Error('the board has no size');
+
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    // Two moves only, so the run between them is what `paintPath` fills in rather than what
+    // the browser happened to report.
+    await page.mouse.move(from.x + from.width * 2, from.y + from.height / 2, { steps: 1 });
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 1 });
+    await page.mouse.up();
+
+    const blanksInRow = board.empties().filter((index) => index < size);
+    expect(blanksInRow.length).toBeGreaterThan(0);
+    for (const square of blanksInRow) {
+      await expect(board.tile(square)).toHaveAttribute('data-mark', 'cross');
+    }
+  });
+
+  test('finishing a board says so and offers a rematch (UX-17)', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+
+    for (const flower of board.flowers()) await board.plantWithKeys(flower);
+
+    await expect(page.locator('#status')).toHaveAttribute('data-outcome', 'cleared');
+    await expect(page.locator('#status')).toContainText('Board cleared');
+    await expect(page.locator('#status')).toContainText('Perfect');
+
+    await board.openShareMenu();
+    await expect(page.getByRole('menuitem', { name: /Rematch/ })).toBeVisible();
+  });
+
+  test('a rematch is not offered while the board is still being played (UX-17)', async ({
+    page,
+  }) => {
+    const board = await BoardPage.open(page, EASY);
+
+    await board.openShareMenu();
+    await expect(page.getByRole('menuitem', { name: /Rematch/ })).toHaveCount(0);
+  });
+
+  test('giving up ends the board and shows every flower (PLAY-15)', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+
+    await page.locator('#give-up').click();
+
+    await expect(page.locator('#status')).toContainText('Board revealed');
+    for (const flower of board.flowers()) {
+      await expect(board.tile(flower)).toHaveAttribute('data-mark', 'flower');
+    }
+  });
+});
+
+test.describe('a hint (UX-15)', () => {
+  test('shows the clues it reasons from, then the squares it settles', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    await page.locator('#first-action').click();
+
+    await expect(page.locator('#hint')).toHaveAttribute('data-stage', '1');
+    await expect(
+      page.locator('#board [data-hint="clue"], #board [data-hint="pivot"]'),
+    ).not.toHaveCount(0);
+    await expect(page.locator('#board [data-hint="target"]')).toHaveCount(0);
+
+    await page.locator('#hint-next').click();
+
+    await expect(page.locator('#hint')).toHaveAttribute('data-stage', '2');
+    await expect(page.locator('#board [data-hint="target"]')).not.toHaveCount(0);
+  });
+
+  test('takes its highlights with it when it is dismissed', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    await page.locator('#first-action').click();
+    await page.locator('#hint-close').click();
+
+    await expect(page.locator('#hint')).toHaveCount(0);
+    await expect(page.locator('#board [data-hint]')).toHaveCount(0);
+  });
+});

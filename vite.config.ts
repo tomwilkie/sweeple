@@ -21,17 +21,43 @@ export default defineConfig({
       // socket or clipboard. See "Coverage" in docs/design/workflow.md for why the
       // controller modules are named one at a time rather than swept up by a wildcard.
       exclude: [
+        // Nothing to run: the line that mounts the app, the type-only module and the fixtures.
         'src/main.tsx',
         'src/model/types.ts',
-        'src/view/**',
         'src/**/*.test.{ts,tsx}',
         'src/**/testBoards.ts',
         'scripts/**/*.test.{ts,mjs}',
+        // The view is covered by Playwright, which Vitest's instrumentation cannot see.
+        'src/view/**',
+        // The controller modules whose bodies only run against a real DOM, pointer, socket or
+        // clipboard. Named one at a time rather than swept up by a wildcard, so a new hook is
+        // measured — and drags the number down — until somebody decides otherwise in review.
+        // `paintPath.ts` and `storage.ts` are deliberately not here: both are testable
+        // without a browser and both have suites of their own.
+        'src/controller/share.ts',
+        'src/controller/useBoardInput.ts',
+        'src/controller/useDevMenu.ts',
+        'src/controller/useFlash.ts',
+        'src/controller/useGame.ts',
+        'src/controller/useHash.ts',
+        'src/controller/useKeys.ts',
+        'src/controller/useMenu.ts',
+        'src/controller/useTheme.ts',
+        'src/controller/useToast.ts',
+        'src/controller/wallClock.ts',
       ],
-      // The thresholds are set from the first real measurement and only ever go up
-      // (WF-5). The unit suite does not yet cover the model, so there is no honest
-      // number to pin: the gate is wired and the figures land with milestone 5.
-      thresholds: {},
+      // The measured figures of 2026-09-18, rounded down to whole percent, with a floor of
+      // their own for the model because the model is the game (WF-5). They are raised when
+      // the real number rises, and never lowered to turn a red build green: a threshold
+      // lowered is the gate taken off. `perFile` is passed over because it would have to be
+      // set at whatever the worst file scores, which is no gate at all.
+      thresholds: {
+        statements: 95,
+        branches: 92,
+        functions: 97,
+        lines: 97,
+        'src/model/**': { statements: 97, branches: 94, functions: 100, lines: 100 },
+      },
     },
   },
 });

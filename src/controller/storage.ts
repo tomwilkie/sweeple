@@ -1,0 +1,92 @@
+/**
+ * Progress, saved per board code rather than in one slot: opening somebody else's board must
+ * not throw your own away. The twelve most recent are kept, which is more boards than anybody
+ * has half-finished and few enough to stay inside the quota.
+ *
+ * A snapshot is only ever written against the board it was built from. `useGame` holds the
+ * two together in one reducer value for that reason (PLAY-12).
+ */
+import type { GameState, Mark, Owner } from '../model/types.ts';
+
+const KEY = 'sweeple:games';
+const KEEP = 12;
+
+/** What is kept of a board between visits. The clock travels as elapsed rather than as a moment. */
+export interface Snapshot {
+  readonly marks: readonly Mark[];
+  readonly owners: Readonly<Record<number, Owner>>;
+  readonly mistakes: Readonly<Record<Owner, number>>;
+  readonly hintsUsed: number;
+  readonly gaveUp: boolean;
+  /** How long the board had been played when it was saved. */
+  readonly elapsedMs: number;
+}
+
+/** The saved boards, newest first. */
+type Saved = Record<string, Snapshot>;
+
+function read(store: Storage): Saved {
+  try {
+    const raw = store.getItem(KEY);
+    const parsed: unknown = raw === null ? {} : JSON.parse(raw);
+    return typeof parsed === 'object' && parsed !== null ? (parsed as Saved) : {};
+  } catch {
+    // A quota error, a private window, a half-written value somebody else left: none of them
+    // is a reason not to play.
+    return {};
+  }
+}
+
+function write(store: Storage, saved: Saved): void {
+  try {
+    store.setItem(KEY, JSON.stringify(saved));
+  } catch {
+    // Nothing to do about a full or blocked store, and losing the save is not losing the game.
+  }
+}
+
+/** Turns the state of a board into what is kept of it. */
+export function snapshotOf(state: GameState, now: number): Snapshot {
+  const to = state.pausedSince ?? now;
+  return {
+    marks: state.marks,
+    owners: state.owners,
+    mistakes: state.mistakes,
+    hintsUsed: state.hintsUsed,
+    gaveUp: state.gaveUp,
+    elapsedMs: state.runningSince === null ? 0 : Math.max(0, to - state.runningSince),
+  };
+}
+
+/**
+ * Puts a snapshot back on a fresh state for the same board. The clock comes back as a start
+ * in the past rather than as the moment it was saved, since the two visits are hours apart.
+ */
+export function restore(state: GameState, snapshot: Snapshot, now: number): GameState {
+  return {
+    ...state,
+    marks: [...snapshot.marks],
+    owners: { ...snapshot.owners },
+    mistakes: { ...snapshot.mistakes },
+    hintsUsed: snapshot.hintsUsed,
+    gaveUp: snapshot.gaveUp,
+    runningSince: now - Math.max(0, snapshot.elapsedMs),
+    pausedSince: null,
+  };
+}
+
+export function loadGame(code: string, store: Storage): Snapshot | null {
+  return read(store)[code] ?? null;
+}
+
+export function saveGame(code: string, snapshot: Snapshot, store: Storage): void {
+  const saved = read(store);
+  // Object keys keep insertion order, so re-inserting is what makes a board the newest.
+  delete saved[code];
+  const kept = Object.entries({ ...saved, [code]: snapshot }).slice(-KEEP);
+
+  write(store, Object.fromEntries(kept));
+}
+
+/** How many boards are kept, for the test that holds the pruning to its number. */
+export const BOARDS_KEPT = KEEP;

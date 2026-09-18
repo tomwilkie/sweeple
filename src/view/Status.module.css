@@ -1,0 +1,114 @@
+.panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--paper-sunk);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+}
+
+.head {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
+}
+
+.bar {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  background: var(--edge);
+  border-radius: 999px;
+}
+
+.segment {
+  height: 100%;
+  transition: width 260ms ease;
+}
+
+.segment[data-segment='you'] {
+  background: var(--gold);
+}
+
+.segment[data-segment='them'] {
+  background: var(--theirs);
+  /* Their segment is hatched the way their petals are dashed. */
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgb(255 255 255 / 30%) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.tile {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.tile[data-you='true'] .who {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--theirs);
+}
+
+.tile[data-you='true'] .swatch {
+  background: var(--gold);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.lives {
+  display: flex;
+  gap: 3px;
+}
+
+.life {
+  width: 13px;
+  height: 13px;
+}
+
+.life[data-spent='true'] {
+  opacity: 0.45;
+}
+
+.clock {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.cost {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-faint);
+}

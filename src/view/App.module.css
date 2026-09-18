@@ -1,0 +1,101 @@
+.page {
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: 20px var(--gutter) 40px;
+  display: grid;
+  gap: 16px;
+}
+
+/* The board never spans the full width (UX-5). It takes every gesture that starts on it, so a
+   board reaching both edges would leave nowhere to scroll from on a phone. */
+.play {
+  padding: 0 var(--board-gutter);
+}
+
+@media (width > 700px) {
+  .play {
+    padding: 0;
+  }
+}
+
+.dealing {
+  display: grid;
+  place-items: center;
+  min-height: 320px;
+  background: var(--paper-sunk);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  color: var(--ink-faint);
+  font-size: 15px;
+}
+
+.footer {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+.footer a {
+  color: var(--ink-soft);
+}
+
+.toast {
+  position: fixed;
+  bottom: var(--gutter);
+  left: 50%;
+  z-index: 50;
+  transform: translateX(-50%);
+  padding: 9px 16px;
+  background: var(--ink);
+  border-radius: 999px;
+  color: var(--paper);
+  font-size: 14px;
+}
+
+/* After Tim Holman's github-corners, recoloured from the tokens and positioned against the
+   initial containing block rather than the centred column. */
+.corner {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 10;
+  width: 68px;
+  height: 68px;
+  color: var(--paper);
+  fill: var(--ink-soft);
+}
+
+.corner:hover {
+  fill: var(--accent);
+}
+
+.cornerArm {
+  transform-origin: 130px 106px;
+}
+
+.corner:hover .cornerArm {
+  animation: wave 560ms ease-in-out;
+}
+
+@media (width <= 700px) {
+  .corner {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20%,
+  60% {
+    transform: rotate(-25deg);
+  }
+  40%,
+  80% {
+    transform: rotate(10deg);
+  }
+}

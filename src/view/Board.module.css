@@ -1,0 +1,179 @@
+.board {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 10px;
+  container-type: inline-size;
+  background: var(--paper-sunk);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  /* The board takes every gesture that starts on it (UX-1, UX-2). */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  background: var(--tile);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  color: var(--ink);
+}
+
+.tile[data-kind='clue'] {
+  background: var(--tile-clue);
+  border-color: var(--edge-strong);
+  font-weight: 600;
+  /* The tile is the query container; the number sizes itself against it. Putting the `cqh`
+     on the container itself is circular, and the fallback is 44% of the *viewport*. */
+  container-type: size;
+  cursor: default;
+}
+
+.tile[data-kind='clue'][data-done='true'] {
+  color: var(--ink-faint);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 400ms ease;
+}
+
+.tile[data-cursor='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tile[data-hint='clue'],
+.tile[data-hint='pivot'] {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  background: var(--accent-wash);
+}
+
+.tile[data-flash='wrong'] {
+  animation: shake 300ms ease;
+  background: var(--wrong-wash);
+}
+
+.tile[data-flash='settled'] {
+  animation: pulse 300ms ease;
+  background: var(--settled-wash);
+}
+
+.number {
+  display: block;
+  /* 44% of the tile's height, which is the original's proportion. */
+  font-size: 44cqh;
+  line-height: 1;
+}
+
+.mark {
+  width: 60%;
+  height: 60%;
+  overflow: visible;
+}
+
+.tile[data-mark='flower'] .mark {
+  animation: bloom 160ms ease-out;
+}
+
+.tile[data-bloom='true'] .mark {
+  animation: bloom 160ms ease-out;
+}
+
+.tile[data-hint='target'] .mark {
+  opacity: 0.4;
+}
+
+.petals {
+  fill: var(--gold);
+  stroke: var(--gold-deep);
+  stroke-width: 2;
+}
+
+.tile[data-owner='them'] .petals {
+  fill: var(--theirs);
+  stroke: var(--theirs-deep);
+  /* Yours and theirs are told apart twice over, for a photograph or a colourblind viewer. */
+  stroke-dasharray: 5 4;
+}
+
+.centre {
+  fill: var(--gold-deep);
+}
+
+.tile[data-owner='them'] .centre {
+  fill: var(--theirs-deep);
+}
+
+.cross {
+  stroke: var(--ink-soft);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* On a phone the board's own padding and gaps are what a tile has to be carved out of, after
+   the gutters UX-5 asks for have taken 44px either side. They come down so the tile does not.
+   The figures are under _Layout_ in docs/design/interface.md. */
+@media (width <= 700px) {
+  .board {
+    gap: 3px;
+    padding: 4px;
+  }
+}
+
+@keyframes bloom {
+  from {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+/* The cleared board's flourish: every flower lifts and settles in a diagonal wave. */
+.board[data-cleared='true'] .tile[data-mark='flower'] .mark {
+  animation: lift 420ms ease-out both;
+  animation-delay: calc(var(--diagonal) * 50ms);
+}
+
+@keyframes lift {
+  0% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-8px) scale(1.08);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}

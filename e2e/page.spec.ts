@@ -1,0 +1,343 @@
+import { expect, test } from '@playwright/test';
+import { BoardPage } from './board.ts';
+
+const EASY = 'easy-1';
+
+test.describe('the chrome across the top (UX-13)', () => {
+  test('is one row, and nothing stands between it and the status block', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    for (const label of ['New game', 'Share', 'How to play']) {
+      await expect(page.getByRole('button', { name: label })).toBeVisible();
+    }
+    await expect(page.locator('#theme')).toBeVisible();
+
+    // The level is named in the New game menu, and the code is in the address bar. Neither
+    // gets a line of its own between the chrome and the board.
+    const chrome = await page.locator('header').boundingBox();
+    const status = await page.locator('#status').boundingBox();
+    expect(status!.y).toBeGreaterThan(chrome!.y);
+    expect(status!.y - (chrome!.y + chrome!.height)).toBeLessThan(40);
+  });
+
+  test('opens both menus on the screen, whatever the width', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+    const viewport = page.viewportSize()!;
+
+    for (const trigger of ['New game', 'Share']) {
+      await page.getByRole('button', { name: trigger }).click();
+      const menu = await page.locator('[role="menu"]').boundingBox();
+
+      expect(menu).not.toBeNull();
+      expect(menu!.x).toBeGreaterThanOrEqual(0);
+      expect(menu!.x + menu!.width).toBeLessThanOrEqual(viewport.width + 1);
+
+      await page.keyboard.press('Escape');
+    }
+  });
+
+  test('keeps the wordmark and the controls clear of the GitHub corner', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    const corner = (await page.locator('#github-corner').boundingBox())!;
+    for (const part of ['h1', 'nav']) {
+      const box = (await page.locator(part).boundingBox())!;
+      const overlaps =
+        box.x < corner.x + corner.width &&
+        box.x + box.width > corner.x &&
+        box.y < corner.y + corner.height &&
+        box.y + box.height > corner.y;
+      expect(overlaps, `${part} overlaps the GitHub corner`).toBe(false);
+    }
+  });
+
+  test('ticks the level the board on screen was dealt at', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    await page.getByRole('button', { name: 'New game' }).click();
+    await expect(page.getByRole('menuitemradio', { name: /Easy/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await expect(page.getByRole('menuitemradio', { name: /Expert/ })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+  });
+
+  test('closes a menu on Escape and hands focus back to its trigger', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    await page.getByRole('button', { name: 'Share' }).click();
+    await expect(page.locator('#share-menu')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#share-menu')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Share' })).toBeFocused();
+  });
+});
+
+test.describe('the layout', () => {
+  test('leaves a gutter either side of the board to scroll from (UX-5)', async ({ page }, info) => {
+    test.skip(info.project.name === 'desktop', 'the gutters are a phone rule');
+
+    await BoardPage.open(page, EASY);
+
+    const board = (await page.locator('#board').boundingBox())!;
+    const viewport = page.viewportSize()!;
+
+    expect(board.x).toBeGreaterThanOrEqual(28);
+    expect(viewport.width - (board.x + board.width)).toBeGreaterThanOrEqual(28);
+  });
+
+  test('keeps an 8×8 tile above the floor a double-tap needs (UX-5)', async ({ page }, info) => {
+    test.skip(info.project.name === 'desktop', 'the floor is a phone rule');
+
+    // 33px, measured rather than estimated: see _Layout_ in docs/design/interface.md for why
+    // the 38px this record first carried was arithmetic that left the board's own padding,
+    // border and gaps out.
+    const board = await BoardPage.open(page, 'medium-ya');
+    const tile = (await board.tile(0).boundingBox())!;
+
+    expect(tile.width).toBeGreaterThanOrEqual(33);
+  });
+
+  test('holds the floor at the narrowest phone the suite draws on', async ({ page }, info) => {
+    test.skip(info.project.name === 'desktop', 'the floor is a phone rule');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const board = await BoardPage.open(page, 'medium-ya');
+    const tile = (await board.tile(0).boundingBox())!;
+    const box = (await page.locator('#board').boundingBox())!;
+
+    expect(tile.width).toBeGreaterThanOrEqual(33);
+    // The gutters are the requirement, and they hold whatever the tile comes to.
+    expect(box.x).toBeGreaterThanOrEqual(44);
+    expect(390 - (box.x + box.width)).toBeGreaterThanOrEqual(44);
+  });
+
+  test('never scrolls sideways at phone width', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await BoardPage.open(page, 'medium-ya');
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('the theme (UX-4)', () => {
+  test('cycles through following the device, light and dark', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+    const root = page.locator('html');
+    const toggle = page.locator('#theme');
+
+    await expect(toggle).toHaveAttribute('data-theme-choice', 'system');
+    await expect(root).not.toHaveAttribute('data-theme', /.*/);
+
+    await toggle.click();
+    await expect(root).toHaveAttribute('data-theme', 'light');
+
+    await toggle.click();
+    await expect(root).toHaveAttribute('data-theme', 'dark');
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('data-theme-choice', 'system');
+  });
+
+  test('is remembered across a reload', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    await page.locator('#theme').click();
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+});
+
+test.describe('the serif is the wordmark’s alone (UX-14)', () => {
+  test('no rule naming the display face matches anything but the wordmark', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    const strays = await page.evaluate(() => {
+      const wordmark = document.querySelector('h1')!;
+      const found: string[] = [];
+
+      for (const sheet of [...document.styleSheets]) {
+        let rules: CSSRuleList;
+        try {
+          rules = sheet.cssRules;
+        } catch {
+          continue;
+        }
+
+        for (const rule of [...rules]) {
+          if (!(rule instanceof CSSStyleRule)) continue;
+          const family = rule.style.getPropertyValue('font-family');
+          if (!family.includes('--font-display') && !family.includes('Fraunces')) continue;
+          if (!wordmark.matches(rule.selectorText)) found.push(rule.selectorText);
+        }
+      }
+
+      return found;
+    });
+
+    expect(strays).toEqual([]);
+  });
+});
+
+test.describe('the two links out of the page (UX-10)', () => {
+  test('the GitHub corner and the Sunflowers credit both go somewhere', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    await expect(page.locator('#github-corner')).toHaveAttribute(
+      'href',
+      'https://github.com/tomwilkie/sweeple',
+    );
+    await expect(page.locator('#sunflowers')).toHaveAttribute('href', 'https://sunflowersgame.com');
+  });
+});
+
+test.describe('sharing and opening a board (UX-3)', () => {
+  test('the help dialog carries the code and takes one', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    await page.getByRole('button', { name: 'How to play' }).click();
+    await expect(page.locator('#help')).toBeVisible();
+    await expect(page.locator('#help')).toContainText(EASY);
+
+    await page.locator('#code-field').fill('medium-ya');
+    await page.locator('#help').getByRole('button', { name: 'Open' }).click();
+
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('medium-ya');
+    await expect(page.locator('#board')).toHaveAttribute('data-size', '8');
+  });
+
+  test('refuses a code that is not one, rather than dealing something else', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    await page.getByRole('button', { name: 'How to play' }).click();
+    await page.locator('#code-field').fill('not-a-board');
+    await page.locator('#help').getByRole('button', { name: 'Open' }).click();
+
+    await expect(page.locator('#code-field')).toHaveAttribute('aria-invalid', 'true');
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toBe(`#${EASY}`);
+  });
+});
+
+test.describe('a new board starts clean (PLAY-12)', () => {
+  test('carries nothing of the board before it', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+
+    await board.plantWithKeys(board.empties()[0]!);
+    await board.plantWithKeys(board.flowers()[0]!);
+    await expect(page.locator('#status [data-you="true"]')).toHaveAttribute('data-lives', '2');
+
+    // A whole-code comparison, not a substring: a fresh `easy-14gc1xl` contains `easy-1`.
+    await board.newGame('Easy');
+    await expect.poll(() => page.evaluate(() => window.location.hash)).not.toBe(`#${EASY}`);
+
+    await expect(page.locator('#status [data-you="true"]')).toHaveAttribute('data-lives', '3');
+    await expect(page.locator('#status [data-you="true"]')).toHaveAttribute('data-flowers', '0');
+    await expect(page.locator('#board [data-mark="cross"]')).toHaveCount(0);
+    await expect(page.locator('#status')).toContainText('0:00');
+  });
+
+  test('deals a fresh board even at the level being played', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+    const before = await page.evaluate(() => window.location.hash);
+
+    await page.getByRole('button', { name: 'New game' }).click();
+    await page.getByRole('menuitemradio', { name: /Easy/ }).click();
+
+    await expect.poll(() => page.evaluate(() => window.location.hash)).not.toBe(before);
+  });
+});
+
+test.describe('a board comes back where it was left', () => {
+  test('a reload keeps the marks and the lives', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+
+    await board.plantWithKeys(board.flowers()[0]!);
+    await board.crossWithKeys(board.empties()[0]!);
+    await board.plantWithKeys(board.empties()[1]!);
+
+    await page.reload();
+    await board.settled();
+
+    await expect(board.tile(board.flowers()[0]!)).toHaveAttribute('data-mark', 'flower');
+    await expect(board.tile(board.empties()[0]!)).toHaveAttribute('data-mark', 'cross');
+    await expect(page.locator('#status [data-you="true"]')).toHaveAttribute('data-lives', '2');
+  });
+});
+
+test.describe('the developer menu (ARCH-6)', () => {
+  test('opens on Ctrl+Alt+D and steps an action back', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+    const square = board.empties()[0]!;
+
+    await board.crossWithKeys(square);
+    await expect(board.tile(square)).toHaveAttribute('data-mark', 'cross');
+
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+    await page.keyboard.press('Control+Alt+KeyD');
+    await expect(page.locator('#dev-menu')).toBeVisible();
+
+    await page.locator('#dev-step-back').click();
+    await expect(board.tile(square)).toHaveAttribute('data-mark', 'none');
+  });
+
+  test('opens on five taps of the wordmark, for the phone where the bugs are', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    for (let tap = 0; tap < 5; tap += 1) await page.locator('h1').click({ delay: 10 });
+
+    await expect(page.locator('#dev-menu')).toBeVisible();
+  });
+
+  test('does not open on five taps spread past the window', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    for (let tap = 0; tap < 4; tap += 1) {
+      await page.locator('h1').click();
+      await page.waitForTimeout(700);
+    }
+
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+  });
+});
+
+test.describe('the clock (UX-12)', () => {
+  test('starts at zero, never reads backwards, and runs', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    await expect(page.locator('#status')).toContainText('0:00');
+
+    // Whatever it reads at, it is never a negative time, which is the bug this guards.
+    for (let look = 0; look < 6; look += 1) {
+      const shown = await page.locator('#status').innerText();
+      expect(shown).not.toMatch(/-\d/);
+      await page.waitForTimeout(250);
+    }
+
+    await expect.poll(async () => page.locator('#status').innerText()).toContain('0:01');
+  });
+
+  test('stops where it stood on a finished board, because that is the time it took', async ({
+    page,
+  }) => {
+    const board = await BoardPage.open(page, EASY);
+
+    await page.waitForTimeout(1_100);
+    for (const flower of board.flowers()) await board.plantWithKeys(flower);
+    await expect(page.locator('#status')).toHaveAttribute('data-outcome', 'cleared');
+
+    const stopped = await page.locator('#status').innerText();
+    await page.waitForTimeout(1_600);
+
+    expect(await page.locator('#status').innerText()).toBe(stopped);
+  });
+});

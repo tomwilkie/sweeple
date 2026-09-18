@@ -1,0 +1,84 @@
+.dialog {
+  width: min(520px, calc(100vw - 2 * var(--gutter)));
+  padding: 0;
+  background: var(--paper);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.body {
+  padding: 20px;
+}
+
+.head {
+  margin: 0 0 12px;
+  font-family: var(--font-ui);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.rules {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.rules li + li {
+  margin-top: 6px;
+}
+
+.field {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  background: var(--tile);
+  border: 1px solid var(--edge-strong);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.label {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.code {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.button {
+  padding: 9px 14px;
+  background: var(--tile);
+  border: 1px solid var(--edge-strong);
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.close {
+  margin-top: 16px;
+  width: 100%;
+  padding: 10px;
+  background: var(--accent-wash);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--accent);
+  font-weight: 600;
+}

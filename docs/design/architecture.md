@@ -99,16 +99,26 @@ imports and one over the globals the DOM arrives as — which is why all of it i
 milliseconds without a browser. A third holds `wire.ts` to importing nothing at all.
 
 **Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which board is
-loaded, persistence, the URL, announcements), `useBoardInput` (pointer handling: the tap, the
+loaded, persistence and the URL), `useBoardInput` (pointer handling: the tap, the
 double-tap window, the paint-drag and the right-click, UX-1, UX-2), `useKeys` (the cursor and the
-two keys, UX-16), `useFlash`, `useElapsed` over `useWallSeconds`, `useToast`, `useMenu`,
-`useTheme` (UX-4), `useHint`, `useMatch`, `useHash`, `useRoom` with `useRematch` beside it,
-`useOpponentBloom` (UX-6), `useCountdown` and `useDevMenu` (ARCH-6); plus plain modules for
-`storage`, the `clipboard` and the platform's share sheet (UX-3), `matchSocket` — a plain class,
-so reconnecting and asking only for what was missed are testable without a browser — and
-`opponentBlooms`, the clock behind UX-6, a plain class for the same reason and read through
-`useSyncExternalStore`. The pointer arithmetic that turns a drag into the run of squares it
-crossed lives in `paintPath.ts` and is pure and separately tested.
+two keys, UX-16), `useFlash`, `useToast`, `useMenu`, `useTheme` (UX-4), `useMatch`, `useHash`,
+`useRoom` with `useRematch` beside it, `useOpponentBloom` (UX-6), `useCountdown` and `useDevMenu`
+(ARCH-6); plus plain modules for `storage`, `share` (the platform's share sheet and the clipboard
+behind it, UX-3), `wallClock` (the one interval every reader of the clock subscribes to, through
+`useSyncExternalStore`), `matchSocket` — a plain class, so reconnecting and asking only for what
+was missed are testable without a browser — and `opponentBlooms`, the clock behind UX-6, a plain
+class for the same reason and read through `useSyncExternalStore`. The pointer arithmetic that
+turns a drag into the run of squares it crossed lives in `paintPath.ts` and is pure and
+separately tested.
+
+**Two hooks this record named before the code and the code did not need.** `useElapsed` was to
+have wrapped the wall clock and returned the board's elapsed seconds; the reducer's
+`elapsedSeconds` is a pure function of the state and a moment, so the screen reads
+`useWallSeconds` and passes it in, and a hook between the two would have held nothing. `useHint`
+was to have owned the hint on the screen; the hint is in `GameState`, because it has to survive a
+board being saved and come off on its own when its squares are marked, so the reducer owns it and
+`hintView` in the model turns it into what is drawn. Both are cases where the layering the record
+asked for is cheaper one layer down than it looked from outside.
 
 **View.** Components that take props and render, with CSS modules and a token file carrying both
 themes: `App`, `Chrome`, `Board` with `Square` and `Clue` inside it, `Status`, `Actions`,

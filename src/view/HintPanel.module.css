@@ -1,0 +1,43 @@
+/* The panel docks to the foot of the viewport rather than floating beside a square, because
+   the foot is the one edge clear of the board at every width. */
+.panel {
+  position: fixed;
+  right: var(--gutter);
+  bottom: var(--gutter);
+  left: var(--gutter);
+  z-index: 30;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  background: var(--tile);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px var(--shadow);
+}
+
+.text {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.button {
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid var(--edge-strong);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.button[data-primary='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-wash);
+}

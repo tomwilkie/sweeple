@@ -1,6 +1,11 @@
 /**
  * The domain types. Everything a board is, before anything is done to it.
+ *
+ * The one import is a type, and it is erased: `solver.ts` imports this module for real, so a
+ * value import back the other way would be a cycle. A hint holds the deduction it is showing,
+ * and there is no honest way to type that without naming the solver's own shape.
  */
+import type { Deduction } from './solver.ts';
 
 /** The four levels, each named for the hardest kind of reasoning it forces (PLAY-2). */
 export type LevelId = 'easy' | 'medium' | 'hard' | 'expert';
@@ -68,4 +73,62 @@ export interface Difficulty {
   readonly deepestWhatIf: number;
   /** The fraction of cells seeded as clues before the solver is first asked. */
   readonly clueSeed: number;
+}
+
+/**
+ * Which player a flower belongs to. A board on your own is a match with one player who owns
+ * everything, rather than a second code path, so `you` is the only owner a solo board sees.
+ */
+export type Owner = 'you' | 'them';
+
+/** How many lives a board gives, and a wrong flower takes (PLAY-3). */
+export const MAX_LIVES = 3;
+
+/**
+ * What a plant came to. One classification decides the tile's flash and the readout, so the
+ * two cannot drift (UX-18).
+ */
+export type Verdict =
+  /** A flower stands where the player said it would. */
+  | 'planted'
+  /** An empty square: a life comes off, and a cross is left behind (PLAY-14). */
+  | 'wrong'
+  /** A flower already stands there. Not a mistake, and it costs nothing. */
+  | 'settled'
+  /** The relay says the other player got there first. Not a mistake either. */
+  | 'theirs'
+  /** A clue tile, a paused board or a finished one. */
+  | 'refused';
+
+/** The state of the board being played. Every field of it is the reducer's to change. */
+export interface GameState {
+  /** What the player has said about each square. Clue tiles keep `unknown`. */
+  readonly marks: readonly Mark[];
+  /** Whose each planted flower is, by square. A revealed board adds nothing here. */
+  readonly owners: Readonly<Record<number, Owner>>;
+  /** Mistakes each player has made. Lives are `MAX_LIVES` less these (PLAY-3). */
+  readonly mistakes: Readonly<Record<Owner, number>>;
+  readonly hintsUsed: number;
+  /** A hint on the screen, and which of its two stages is showing (UX-15). */
+  readonly hint: Hint | null;
+  /** Whether the board was given up on, and by whom in a match (PLAY-6, PLAY-15). */
+  readonly gaveUp: boolean;
+  readonly concededBy: Owner | null;
+  /** The last plant, for the flash and the readout. */
+  readonly verdict: { readonly kind: Verdict; readonly index: number } | null;
+  /** When the clock started, or null while it is still held (PLAY-8). */
+  readonly runningSince: number | null;
+  /** When it stopped. The clock reads to here rather than to now (PLAY-9, UX-12). */
+  readonly pausedSince: number | null;
+  /** Who paused a match, which is who may lift it before the grace lapses. */
+  readonly pausedBy: Owner | null;
+  /** The moment a count-in reaches zero and the board appears (PLAY-8). */
+  readonly countdownUntil: number | null;
+}
+
+/** A hint on the screen: the deduction it is showing, and how much of it (UX-15). */
+export interface Hint {
+  readonly deduction: Deduction;
+  /** 1 is the nudge, 2 is the answer. */
+  readonly stage: 1 | 2;
 }

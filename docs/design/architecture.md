@@ -51,7 +51,9 @@ immutable `GameState`, with selectors for everything the screen needs. The modul
 is answerable for:
 
 - `types.ts` — the domain types: `LevelId`, `Technique`, `Difficulty`, `Cell`, `Mark`
-  (`unknown`, `cross` or `flower`), `Puzzle` and `GameState`.
+  (`unknown`, `cross` or `flower`), `Owner`, `Verdict`, `Puzzle`, `Hint` and `GameState`. Its one
+  import is a type and it is erased, since `solver.ts` imports this module for real and a hint
+  holds the deduction it is showing.
 - `rng.ts` — `mulberry32`, `below`, `shuffle` and `pick`, copied from Squiggle GB: the one
   source of randomness the generator draws on, so a seed is the whole of a board (ARCH-3).
 - `grid.ts` — the geometry: the eight neighbours of every cell, computed once per size.
@@ -69,11 +71,18 @@ is answerable for:
   so even the clock is pure. Actions: `cross` and `clear` (a note made or taken back), `plant`
   (checked against the solution, and a mistake if wrong, PLAY-3), `fillAround` (the crosses a faded
   clue hands out, PLAY-13), `claimed` (a flower the relay confirmed, with its owner), `mistake`
-  (the other player's, from the log), `hint`, `giveUp`, `clock`, `pause`, `resume`,
-  `countdown`.
+  (either player's, from the log), `hint`, `giveUp`, `clock`, `pause`, `resume`,
+  `countdown`. A `plant` carries `relayed`: a relay that will echo the mistake back is what makes
+  the life wait for it, so in a match the cross and the red flash land at once and the life comes
+  off a round trip later, and on your own there is nothing to wait for.
 - `verdict.ts` — what a plant came to: `planted`, `wrong`, `settled` (a flower already stands
   there), `theirs` (the relay says the other player got there first) or `refused` (a clue tile, a
   paused or finished board). One classification decides the tile's flash and the readout (UX-18).
+  It also holds the readings a verdict is judged against — `isCleared`, `isOut`, `isOver` and
+  `isOpen` — because `verdictOf` cannot ask `game.ts` for them without the two importing each
+  other. The pause `isOpen` reads is `pausedBy` rather than `pausedSince`: the second belongs to
+  the clock, and a pause pressed during a count-in stops a clock that has not started, so a board
+  hidden behind one would have gone on taking marks.
 - `hint.ts` — turns a deduction into the two stages a hint shows (UX-15): the clues to look at,
   the squares it settles, and the sentence that says why.
 - `progress.ts` — the reading the status bar draws: flowers planted by each player against the
@@ -160,7 +169,8 @@ the order tried — always the simplest that applies, which is how a careful pla
    hypothesis fire the basic rule one clue at a time, at most `MAX_WHAT_IF_FIRINGS` (four)
    times. A hypothesis that leaves a clue with too many flowers, or with no way to reach its
    number, is refuted, and the square must be the other thing. The chain is counted in firings so
-   a hint can say how long it is and a rating can say how deep a board goes.
+   a hint can say how long it is and a rating can say how deep a board goes, and the deduction
+   carries which of the two ways the clue broke, so a hint can say that too.
 
 `settle` runs those at a fixed point, each level including the ones under it; `deduce` returns the
 first one that applies, with the clues and squares involved and the numbers a hint needs to say

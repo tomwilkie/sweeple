@@ -1,0 +1,53 @@
+name: Claude
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  issues:
+    types: [opened, assigned]
+
+jobs:
+  claude:
+    if: >-
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+    runs-on: ubuntu-latest
+    # The job's permissions block is where the runner's token comes from, and no setting
+    # elsewhere widens the result. Pushing a branch needs `contents: write`; left on read,
+    # `git push` comes back "403: Write access to repository not granted" and the message
+    # points at the wrong layer (WF-4).
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      # Prepared before the action, on the same Node as `check` in ci.yml, so that the
+      # commands in "Before committing" have something to run against.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Every command in "Before committing" would come back "requires approval" in a run
+          # with nobody there to approve it. Playwright's browser is deliberately not
+          # pre-installed: `npx playwright install chromium` is one allowed command away on
+          # the runs that change behaviour, and a 174 MB download is not worth paying on the
+          # ones that answer a question.
+          claude_args: |
+            --allowedTools "Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(git:*)"

@@ -1,0 +1,11 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // The relay is a Worker of its own, and the reason is preview URLs: Cloudflare does not
+  // generate one for a Worker that implements a Durable Object, so keeping the relay out of
+  // the site Worker is what keeps the site's previews. See "Deploying" in
+  // docs/design/workflow.md.
+  "name": "sweeple-relay",
+  "main": "index.ts",
+  "compatibility_date": "2026-09-18",
+  "observability": { "enabled": true },
+}

@@ -23,5 +23,12 @@
     "noImplicitOverride": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e", "scripts", "worker"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "e2e",
+    "scripts",
+    "worker/vitest.config.ts",
+    "worker/relay.test.ts"
+  ]
 }

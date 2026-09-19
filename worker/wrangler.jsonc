@@ -7,5 +7,11 @@
   "name": "sweeple-relay",
   "main": "index.ts",
   "compatibility_date": "2026-09-18",
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "Room" }],
+  },
+  // A pull request that introduces a Durable Object cannot upload a preview version until
+  // this migration has been applied by a `wrangler deploy` from main.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   "observability": { "enabled": true },
 }

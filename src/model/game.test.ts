@@ -62,7 +62,7 @@ describe('a new board', () => {
     expect(state.hintsUsed).toBe(0);
     expect(state.gaveUp).toBe(false);
     expect(elapsedSeconds(state, 10_000)).toBe(0);
-    expect(isCleared(puzzle, state)).toBe(false);
+    expect(isCleared(puzzle, state.owners)).toBe(false);
   });
 });
 
@@ -328,7 +328,7 @@ describe('the clock', () => {
       plant(15, 7_000),
     );
 
-    expect(isCleared(puzzle, done)).toBe(true);
+    expect(isCleared(puzzle, done.owners)).toBe(true);
     expect(elapsedSeconds(done, 900_000)).toBe(7);
   });
 });

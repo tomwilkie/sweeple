@@ -310,7 +310,16 @@ solution (ARCH-4).
 `worker/index.ts` is the Durable Object, one per room, keyed by board code and room code. It
 appends a claim only if that square is unclaimed, and hands a losing claimer **the event that
 beat them** — which is what tells their screen the square is gone _and whose it is_, in one
-message, rather than a bare refusal. It appends a mistake unconditionally: nobody contests one.
+message, rather than a bare refusal. The loser hears that event twice, once in the broadcast and
+once as the answer to the claim they lost, because the relay cannot know which reached them
+first; both the fold and the bloom queue take events by sequence number, so the second copy
+settles nothing new. It appends a mistake unconditionally: nobody contests one.
+
+**A room's blank state is a function, not a constant.** A shared object handed to every new room
+is one every new room then mutates, so the second room of a process opens holding the first
+one's sequence numbers, seats, pause and concession. The relay suite caught exactly that on its
+first run against a real Worker: 15 specs of 27 failed, and the log of a fresh room began at
+sequence 2.
 Sockets are hibernated, so the in-memory log is rebuilt from storage on every wake rather than
 only at first use; events are stored a key each, so the log has no size ceiling to keep an eye
 on. A player who drops keeps their seat: rejoining is not joining, which is how a round survives

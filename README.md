@@ -97,10 +97,12 @@ from the keyboard too: arrows move, Space crosses, Enter plants.
 are done, and so is the screen they drive: input, the chrome, the status bar, the hint panel, the
 help dialog, the themes, persistence and the board code in the URL.
 
-**The match is not built yet.** _Two players, one board_ describes what it will be; the relay and
-the screen it needs are the last two milestones under _Order of work_ in
-[docs/design/workflow.md](docs/design/workflow.md), which is the sequence this is built in,
-milestone by milestone, each one correcting the record with what it measured.
+**The relay is built**, and so is the client's end of the wire: the Durable Object that sequences
+a room's claims, the fold that turns its log into a score, and the queue that blooms the other
+player's flowers. What is left is the screen for it — the waiting screen, the count-in, the pause,
+the banner and the rematch — which is the last milestone under _Order of work_ in
+[docs/design/workflow.md](docs/design/workflow.md), the sequence this is built in, milestone by
+milestone, each one correcting the record with what it measured.
 
 ## Layout
 

@@ -10,10 +10,13 @@ import { MAX_LIVES, type GameState, type Owner, type Puzzle, type Verdict } from
 // These live beside the verdicts because a verdict is judged against them, and `verdictOf`
 // cannot ask `game.ts` without the two modules importing each other.
 
-/** Whether every flower on the board has been planted. */
-export function isCleared(puzzle: Puzzle, state: GameState): boolean {
+/**
+ * Whether every flower on the board has been planted. It takes the owners rather than the
+ * whole state, so the match fold — which has owners and nothing else yet — can ask it.
+ */
+export function isCleared(puzzle: Puzzle, owners: Readonly<Record<number, Owner>>): boolean {
   return puzzle.cells.every(
-    (cell, index) => cell.kind === 'clue' || !puzzle.solution[index] || state.owners[index],
+    (cell, index) => cell.kind === 'clue' || !puzzle.solution[index] || owners[index],
   );
 }
 
@@ -24,7 +27,9 @@ export function isOut(state: GameState, who: Owner): boolean {
 
 /** Whether the board has ended, whichever way it ended. */
 export function isOver(puzzle: Puzzle, state: GameState): boolean {
-  return state.gaveUp || isOut(state, 'you') || isOut(state, 'them') || isCleared(puzzle, state);
+  return (
+    state.gaveUp || isOut(state, 'you') || isOut(state, 'them') || isCleared(puzzle, state.owners)
+  );
 }
 
 /**

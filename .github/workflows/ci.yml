@@ -54,9 +54,24 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  relay:
+    name: Relay tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # Brings a real Worker up under `wrangler dev`, with a --persist-to path of its own:
+      # a Durable Object keeps its storage between runs, and a green relay suite proves
+      # nothing if it has been run twice against the same rooms.
+      - run: npm run test:worker
+
   deploy:
     name: Deploy
-    needs: [check, e2e]
+    needs: [check, e2e, relay]
     # A preview link nobody can trust, or a production deploy of a build that does not
     # typecheck, is worse than none. Forks and Dependabot cannot see the secrets and may not
     # deploy in any case.

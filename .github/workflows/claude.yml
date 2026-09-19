@@ -12,39 +12,73 @@ on:
 
 jobs:
   claude:
-    if: |
+    if: >-
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
     runs-on: ubuntu-latest
+    # The same three ways in as `claude-code-review.yml`, reduced to a flag for the same
+    # reason: `if:` cannot see the `secrets` context and can see `env` (WF-10).
+    env:
+      CREDENTIALLED:
+        ${{ (secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' ||
+        vars.ANTHROPIC_FEDERATION_RULE_ID != '') && 'yes' || '' }}
+    # The job's permissions block is where the runner's token comes from, and no setting
+    # elsewhere widens the result. Pushing a branch needs `contents: write`; left on read,
+    # `git push` comes back "403: Write access to repository not granted" and the message
+    # points at the wrong layer (WF-4).
     permissions:
-      contents: read
-      pull-requests: read
-      issues: read
+      contents: write
+      pull-requests: write
+      issues: write
       id-token: write
       actions: read # Required for Claude to read CI results on PRs
     steps:
+      - name: Say why there is no answer
+        if: env.CREDENTIALLED == ''
+        run: |
+          echo "No Anthropic credentials are configured, so there is nothing to answer with." >> "$GITHUB_STEP_SUMMARY"
+          echo "Set a CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret to turn it on." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Checkout repository
-        uses: actions/checkout@v4
+        if: env.CREDENTIALLED != ''
+        uses: actions/checkout@v5
         with:
           fetch-depth: 1
 
+      # Prepared before the action, on the same Node as `check` in ci.yml, so that the
+      # commands in "Before committing" have something to run against.
+      - name: Set up Node
+        if: env.CREDENTIALLED != ''
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        if: env.CREDENTIALLED != ''
+        run: npm ci
+
       - name: Run Claude Code
         id: claude
+        if: env.CREDENTIALLED != ''
         uses: anthropics/claude-code-action@v1
         with:
+          # An unset secret arrives as the empty string, which the action reads as absent,
+          # so all four can be passed and the configured one wins.
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
 
-          # This is an optional setting that allows Claude to read CI results on PRs
+          # Lets Claude read the CI results on a pull request it is asked about.
           additional_permissions: |
             actions: read
 
-          # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
-          # prompt: 'Update the pull request description to include a summary of changes.'
-
-          # Optional: Add claude_args to customize behavior and configuration
-          # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
-          # or https://code.claude.com/docs/en/cli-reference for available options
-          # claude_args: '--allowed-tools Bash(gh pr *)'
-
+          # Every command in "Before committing" would come back "requires approval" in a run
+          # with nobody there to approve it. Playwright's browser is deliberately not
+          # pre-installed: `npx playwright install chromium` is one allowed command away on
+          # the runs that change behaviour, and a 174 MB download is not worth paying on the
+          # ones that answer a question.
+          claude_args: |
+            --allowedTools "Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(git:*)"

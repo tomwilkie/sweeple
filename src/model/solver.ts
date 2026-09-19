@@ -28,6 +28,12 @@ import { TECHNIQUES, type Mark, type Puzzle, type Technique } from './types.ts';
  */
 export const MAX_WHAT_IF_FIRINGS = 4;
 
+/**
+ * How a hypothesis broke a clue: it left the clue with more flowers than its number, or with
+ * fewer squares left than the flowers it still needs. A hint says which (UX-15).
+ */
+export type Break = 'too-many' | 'too-few';
+
 /** A settled mark. A deduction never settles a square back to unknown. */
 export type Settled = Exclude<Mark, 'unknown'>;
 
@@ -84,8 +90,9 @@ export type Deduction =
       readonly pivot: number;
       /** What the pivot was supposed to be, and was refuted as. */
       readonly supposed: Settled;
-      /** The clue the hypothesis broke. */
+      /** The clue the hypothesis broke, and how it broke it. */
       readonly broke: number;
+      readonly brokeBy: Break;
       /** How many times the basic rule fired before the break. */
       readonly firings: number;
       readonly settles: readonly Settle[];
@@ -326,12 +333,15 @@ function overlap(states: readonly ClueState[], size: number): Deduction | null {
 }
 
 /** A clue a set of marks has already broken: too many flowers, or no way to reach its number. */
-function contradiction(puzzle: Puzzle, marks: readonly Mark[]): number | null {
+function contradiction(
+  puzzle: Puzzle,
+  marks: readonly Mark[],
+): { clue: number; how: Break } | null {
   for (const state of clueStates(puzzle, marks)) {
     // More flowers around it than its number allows.
-    if (state.remaining < 0) return state.index;
+    if (state.remaining < 0) return { clue: state.index, how: 'too-many' };
     // Fewer squares left than the flowers it still needs.
-    if (state.remaining > state.unknowns.length) return state.index;
+    if (state.remaining > state.unknowns.length) return { clue: state.index, how: 'too-few' };
   }
 
   return null;
@@ -347,12 +357,12 @@ function refute(
   square: number,
   supposed: Settled,
   cap: number,
-): { broke: number; firings: number } | null {
+): { broke: number; brokeBy: Break; firings: number } | null {
   let trial = [...marks];
   trial[square] = supposed;
 
   const atOnce = contradiction(puzzle, trial);
-  if (atOnce !== null) return { broke: atOnce, firings: 0 };
+  if (atOnce !== null) return { broke: atOnce.clue, brokeBy: atOnce.how, firings: 0 };
 
   for (let firings = 1; firings <= cap; firings += 1) {
     const step = basic(clueStates(puzzle, trial));
@@ -361,7 +371,7 @@ function refute(
     trial = apply(trial, step);
 
     const broke = contradiction(puzzle, trial);
-    if (broke !== null) return { broke, firings };
+    if (broke !== null) return { broke: broke.clue, brokeBy: broke.how, firings };
   }
 
   return null;
@@ -389,6 +399,7 @@ function whatIf(puzzle: Puzzle, marks: readonly Mark[], cap: number): Deduction 
         pivot: square,
         supposed,
         broke: refuted.broke,
+        brokeBy: refuted.brokeBy,
         firings: refuted.firings,
         settles: [{ index: square, mark }],
       };

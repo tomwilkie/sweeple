@@ -7,20 +7,42 @@ on:
 jobs:
   review:
     runs-on: ubuntu-latest
+    # Three ways in, and the action takes whichever is filled: an API key, a Claude
+    # subscription's OAuth token, or workload identity federation, which is three
+    # identifiers rather than a credential and so lives in repository variables. `if:`
+    # cannot see the `secrets` context and can see `env`, so they are reduced to a flag
+    # here for the steps below to test (WF-10).
+    env:
+      CREDENTIALLED:
+        ${{ (secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' ||
+        vars.ANTHROPIC_FEDERATION_RULE_ID != '') && 'yes' || '' }}
     # This one reads and comments; it does no work on the repository, so it needs no write
-    # access to the contents.
+    # access to the contents. `id-token: write` is what the action exchanges for its
+    # GitHub App token, and for the Anthropic one under federation.
     permissions:
       contents: read
       pull-requests: write
       issues: read
       id-token: write
     steps:
+      - if: env.CREDENTIALLED == ''
+        run: |
+          echo "No Anthropic credentials are configured, so this pull request gets no review." >> "$GITHUB_STEP_SUMMARY"
+          echo "Set an ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN secret to turn it on." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v5
+        if: env.CREDENTIALLED != ''
         with:
           fetch-depth: 1
       - uses: anthropics/claude-code-action@v1
+        if: env.CREDENTIALLED != ''
         with:
+          # An unset secret arrives as the empty string, which the action reads as absent,
+          # so all four can be passed and the configured one wins. A static credential
+          # takes precedence over federation where both are set.
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           prompt: |
             Review this pull request against the design record in DESIGN.md and the four
             documents it indexes, and against the rules in CLAUDE.md. Say where the code and

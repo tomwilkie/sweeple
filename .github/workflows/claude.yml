@@ -18,6 +18,12 @@ jobs:
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
     runs-on: ubuntu-latest
+    # The same three ways in as `claude-code-review.yml`, reduced to a flag for the same
+    # reason: `if:` cannot see the `secrets` context and can see `env` (WF-10).
+    env:
+      CREDENTIALLED:
+        ${{ (secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' ||
+        vars.ANTHROPIC_FEDERATION_RULE_ID != '') && 'yes' || '' }}
     # The job's permissions block is where the runner's token comes from, and no setting
     # elsewhere widens the result. Pushing a branch needs `contents: write`; left on read,
     # `git push` comes back "403: Write access to repository not granted" and the message
@@ -29,21 +35,34 @@ jobs:
       id-token: write
       actions: read
     steps:
+      - if: env.CREDENTIALLED == ''
+        run: |
+          echo "No Anthropic credentials are configured, so there is nothing to answer with." >> "$GITHUB_STEP_SUMMARY"
+          echo "Set an ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN secret to turn it on." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v5
+        if: env.CREDENTIALLED != ''
         with:
           fetch-depth: 1
 
       # Prepared before the action, on the same Node as `check` in ci.yml, so that the
       # commands in "Before committing" have something to run against.
       - uses: actions/setup-node@v6
+        if: env.CREDENTIALLED != ''
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
+      - if: env.CREDENTIALLED != ''
+        run: npm ci
 
       - uses: anthropics/claude-code-action@v1
+        if: env.CREDENTIALLED != ''
         with:
+          # An unset secret arrives as the empty string, which the action reads as absent,
+          # so all four can be passed and the configured one wins.
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           # Every command in "Before committing" would come back "requires approval" in a run
           # with nobody there to approve it. Playwright's browser is deliberately not
           # pre-installed: `npx playwright install chromium` is one allowed command away on

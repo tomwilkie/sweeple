@@ -314,6 +314,14 @@ commands, so nothing in _Before committing_ can run; and it replaces the review 
 generic one, which for this repository is the whole point missed — a review here is a review
 against the record. Take the token wiring the installer offers and keep the rest of the file.
 
+**A pull request that changes either workflow gets no review, and that is the app working.** The
+GitHub app mints its token only where the workflow file matches the copy on the default branch, so
+a run from a branch that edits one gets `Workflow validation failed` back, logs that the check was
+skipped, and passes. Without it, editing the workflow would be enough to make the app act on an
+instruction nobody on `main` has reviewed. The cost is that a change to these two files is
+reviewed by a person or not at all, and that the first pull request to add them reviews nothing —
+which is the one to read carefully by hand.
+
 ## House style (WF-6)
 
 The documents have a voice, and it is written down in the `docs-style` skill

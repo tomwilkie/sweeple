@@ -4,11 +4,11 @@ A logic puzzle in the style of [Sunflowers](https://sunflowersgame.com), for two
 how many flowers stand in the squares around them, every board can be solved by reasoning alone,
 and two of you race to plant the flowers on one board, each from your own phone.
 
-**[Play it at sweeple.cmp.mov](https://sweeple.cmp.mov)** — once it is built. This repository
-holds the design record first and the game second; see _Where it stands_.
+**[Play it at sweeple.cmp.mov](https://sweeple.cmp.mov)** — once the domain is attached. See
+_Where it stands_ for what is built.
 
-![A screenshot goes here when the board exists: a Medium board half planted, a few clues faded,
-a hint pointing at two clues, and the bar above it half full.](docs/screenshot.png)
+![A Medium board part-way through: about half its flowers planted, several clues faded, a hint
+pointing at a clue and ghosting the cross it settles, and the bar above half full.](docs/screenshot.png)
 
 Built as a React + TypeScript single-page app. See [DESIGN.md](DESIGN.md), and the four documents
 it indexes in [docs/design/](docs/design/), for the requirements this was built to and the
@@ -61,6 +61,8 @@ wandering off to another and coming back does not throw a sitting away.
 
 ## Two players, one board
 
+This is what the match will be, and it is the last thing left to build.
+
 Two of you, two devices, one board. Press **Share** and choose **Start a match** — the invite link
 comes with it. Send it to the other player: it carries the board and the room together, so joining
 is opening it.
@@ -91,9 +93,14 @@ from the keyboard too: arrows move, Space crosses, Enter plants.
 
 ## Where it stands
 
-The design record is written and the game is not yet built. _Order of work_ in
-[docs/design/workflow.md](docs/design/workflow.md) is the sequence it is built in, milestone by
-milestone, and each milestone corrects the record with what it measured.
+**The game on your own is built and plays through.** The solver, the generator and the reducer
+are done, and so is the screen they drive: input, the chrome, the status bar, the hint panel, the
+help dialog, the themes, persistence and the board code in the URL.
+
+**The match is not built yet.** _Two players, one board_ describes what it will be; the relay and
+the screen it needs are the last two milestones under _Order of work_ in
+[docs/design/workflow.md](docs/design/workflow.md), which is the sequence this is built in,
+milestone by milestone, each one correcting the record with what it measured.
 
 ## Layout
 
@@ -119,17 +126,17 @@ the clipboard, timers, the socket — and the view layer renders what it is give
 
 Everything `package.json` offers:
 
-|                                   |                                                                 |
-| --------------------------------- | --------------------------------------------------------------- |
-| `npm run dev`                     | development server with hot reload                              |
-| `npm run build`                   | typecheck, then a minified build into `dist/`                   |
-| `npm run build:single`            | the same game as one self-contained HTML file in `dist-single/` |
-| `npm run preview`                 | serve the production build                                      |
-| `npm test`                        | model and controller unit tests (Vitest)                        |
-| `npm run test:worker`             | the relay's own suite, against a real Worker                    |
-| `npm run test:e2e`                | end-to-end tests against a production build (Playwright)        |
-| `npm run lint` / `npm run format` | ESLint (type-aware) and Prettier                                |
-| `npm run typecheck`               | `tsc --build`, no emit                                          |
+|                                   |                                                                  |
+| --------------------------------- | ---------------------------------------------------------------- |
+| `npm run dev`                     | development server with hot reload                               |
+| `npm run build`                   | typecheck, then a minified build into `dist/`                    |
+| `npm run build:single`            | the same game as one self-contained HTML file in `dist-single/`  |
+| `npm run preview`                 | serve the production build                                       |
+| `npm test`                        | model and controller unit tests, with the coverage gate (Vitest) |
+| `npm run test:e2e`                | end-to-end tests against a production build (Playwright)         |
+| `npm run screenshot`              | retakes the screenshot in this file                              |
+| `npm run lint` / `npm run format` | ESLint (type-aware) and Prettier                                 |
+| `npm run typecheck`               | `tsc --build`, no emit                                           |
 
 `npm run test:e2e` needs browsers: `npx playwright install chromium`. The pinned Playwright
 version matches the Chromium available in the environment this was developed in.

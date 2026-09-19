@@ -35,7 +35,8 @@ dictionary chunk to split out, so the build is one application chunk and its CSS
 cold visit small: the whole game is the model, the hooks and the views, and the model is a solver
 and a generator of a few hundred lines. `npm run build:single` produces the same game as one
 self-contained HTML file in `dist-single/` through `scripts/inline.mjs`, for contexts that can
-only take a single file (ARCH-1). Sourcemaps come with a build unless `NO_SOURCEMAPS=1` is set,
+only take a single file (ARCH-1). `npm run screenshot` drives the game through the browser suite
+to retake the README's picture (UX-11), which is why the recipe is a spec rather than a note. Sourcemaps come with a build unless `NO_SOURCEMAPS=1` is set,
 which is how CI builds what it publishes — see _Deploying_.
 
 `scripts/inline.mjs` uses function-form replacements and asserts no leftover references survive,
@@ -162,18 +163,32 @@ runs `npm test`, and the thresholds in `vite.config.ts` are what fails it.
 **The thresholds are set from the first real measurement, and only ever go up.** They are the
 measured figures rounded down to whole percent — overall, and a floor of their own for
 `src/model/**`, because the model is the game and it is plain TypeScript with no excuse for a
-gap — recorded here with the date they were taken the day the unit suite first covers the model.
-They are raised when the real number rises, and never lowered to turn a red build green: a
-threshold lowered is the gate taken off.
+gap. They are raised when the real number rises, and never lowered to turn a red build green: a
+threshold lowered is the gate taken off. Measured on 2026-09-18, the day the solo game first
+played through:
+
+|                | Statements | Branches | Functions | Lines  |
+| -------------- | ---------- | -------- | --------- | ------ |
+| Measured       | 95.83%     | 92.38%   | 97.94%    | 97.05% |
+| Threshold      | 95%        | 92%      | 97%       | 97%    |
+| `src/model/**` | 97.91%     | 94.45%   | 100%      | 100%   |
+| Its threshold  | 97%        | 94%      | 100%      | 100%   |
+
+The gate was checked by raising one threshold above the measured figure and watching the run go
+red, because a gate nobody has seen fail is a gate nobody knows is wired.
 
 **What is not measured, and why.** The type-only module, the test fixtures and the one line that
 mounts the app are excluded because there is nothing there to run. The whole of `src/view/**` is
-excluded, and so are the controller modules whose bodies only run against a real DOM, socket or
-clipboard: those are covered by the Playwright suite, which Vitest's instrumentation cannot see,
-so measuring them would report 0% for code that is exercised end to end every CI run. The
-controller ones are named one at a time rather than swept up by a wildcard, so a new hook is
+excluded, and so are the controller modules whose bodies only run against a real DOM, pointer,
+socket or clipboard: those are covered by the Playwright suite, which Vitest's instrumentation
+cannot see, so measuring them would report 0% for code that is exercised end to end every CI run.
+The controller ones are named one at a time rather than swept up by a wildcard, so a new hook is
 measured — and drags the number down — until somebody decides otherwise in review, and the
-decision is recorded here when it is taken. `perFile` is passed over because it would have to be
+decision is recorded here when it is taken. Excluded as of 2026-09-18: `share.ts`,
+`useBoardInput.ts`, `useDevMenu.ts`, `useFlash.ts`, `useGame.ts`, `useHash.ts`, `useKeys.ts`,
+`useMenu.ts`, `useTheme.ts`, `useToast.ts` and `wallClock.ts`. `paintPath.ts` and `storage.ts`
+are deliberately not among them: both are testable without a browser — the second against a
+store the test supplies — and both carry suites of their own. `perFile` is passed over because it would have to be
 set at whatever the worst file scores, which is no gate at all.
 
 ## Deploying (WF-1)

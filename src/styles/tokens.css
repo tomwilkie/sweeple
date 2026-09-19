@@ -1,0 +1,115 @@
+/**
+ * Both themes, token-first, covering all three viewer states: explicit light, explicit dark,
+ * and the unstamped system default. The hues each mean one thing — gold is a flower of yours,
+ * grey is a flower of theirs, ink is a cross, red is a wrong flower, amber is a square you
+ * tried that was already settled, and the accent is for anything you operate and for a hint's
+ * highlights, so a hint reads as the game pointing rather than as a new colour to learn.
+ */
+
+:root {
+  /* The serif dresses the wordmark and nothing else (UX-14). */
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --paper: #f7f2e8;
+  --paper-sunk: #efe7d8;
+  --tile: #fffdf8;
+  --tile-clue: #e8dfcd;
+  --edge: #d9cdb6;
+  --edge-strong: #bfae91;
+
+  --ink: #2f2a22;
+  --ink-soft: #6d6353;
+  --ink-faint: #9a8f7c;
+
+  --accent: #2f6b3d;
+  --accent-soft: #6ea87c;
+  --accent-wash: #e3efe4;
+
+  --gold: #d8a02c;
+  --gold-deep: #8a5f10;
+  --theirs: #8d8577;
+  --theirs-deep: #5b5549;
+
+  --wrong: #b3392f;
+  --wrong-wash: #f6dedb;
+  --settled: #c98a1e;
+  --settled-wash: #f8ebd2;
+
+  --shadow: rgb(47 42 34 / 12%);
+
+  --radius: 10px;
+  --gutter: 16px;
+  /* On a phone the board keeps this either side of it, so there is ordinary page to swipe
+     from (UX-5). */
+  --board-gutter: 28px;
+  --column: 520px;
+
+  color-scheme: light;
+}
+
+/* The dark theme, written once and pointed at twice: by the system default for a viewer who
+   has not chosen, and by the explicit choice for one who has. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #17150f;
+    --paper-sunk: #100e0a;
+    --tile: #25221a;
+    --tile-clue: #302c22;
+    --edge: #3c3729;
+    --edge-strong: #574f3c;
+
+    --ink: #efe8d8;
+    --ink-soft: #b3aa96;
+    --ink-faint: #7d7563;
+
+    --accent: #79c08c;
+    --accent-soft: #3f7a50;
+    --accent-wash: #1e2c21;
+
+    --gold: #e9b849;
+    --gold-deep: #f6d78c;
+    --theirs: #9b9384;
+    --theirs-deep: #cbc3b2;
+
+    --wrong: #e2685c;
+    --wrong-wash: #3a1f1c;
+    --settled: #e0a83f;
+    --settled-wash: #362a14;
+
+    --shadow: rgb(0 0 0 / 45%);
+
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --paper: #17150f;
+  --paper-sunk: #100e0a;
+  --tile: #25221a;
+  --tile-clue: #302c22;
+  --edge: #3c3729;
+  --edge-strong: #574f3c;
+
+  --ink: #efe8d8;
+  --ink-soft: #b3aa96;
+  --ink-faint: #7d7563;
+
+  --accent: #79c08c;
+  --accent-soft: #3f7a50;
+  --accent-wash: #1e2c21;
+
+  --gold: #e9b849;
+  --gold-deep: #f6d78c;
+  --theirs: #9b9384;
+  --theirs-deep: #cbc3b2;
+
+  --wrong: #e2685c;
+  --wrong-wash: #3a1f1c;
+  --settled: #e0a83f;
+  --settled-wash: #362a14;
+
+  --shadow: rgb(0 0 0 / 45%);
+
+  color-scheme: dark;
+}

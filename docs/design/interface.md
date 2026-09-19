@@ -128,8 +128,13 @@ on ought to be the one link that is never missing.
 
 **The README's screenshot (UX-11)** is a Medium board with about half its flowers planted, far
 enough in that several clues have faded, one square mid-hint so the accent highlights are in shot,
-and the bar honestly half full. The recipe — which board, which flowers, the viewport — is recorded
-here the first time it is taken, so the next retake is arithmetic rather than hunting.
+and the bar honestly half full. The recipe is a browser spec rather than a note, which is one
+better than recording it: `npm run screenshot` takes it again, and the next retake is a command
+rather than hunting. What the spec does, as of 2026-09-18: opens `medium-ya` at 760×900, plants
+the first half of its flowers and crosses five empty squares through the keyboard, then presses
+**Hint** and **Next** so the second stage is on screen with its ring on the clue and its ghost on
+the square the clue settles. It is skipped unless `SWEEPLE_SCREENSHOT` is set, so an ordinary run
+of the suite does not rewrite a file nobody asked it to.
 
 **The clock never counts backwards** (UX-12), for the reason and by the two clamps under
 _Structure_ in [architecture.md](architecture.md).
@@ -138,7 +143,28 @@ _Structure_ in [architecture.md](architecture.md).
 phone a board that reached both edges would leave nowhere to scroll from. Below the two-column
 breakpoint the board keeps 28px of padding either side, which with the page's own 16px is a
 thumb's width of ordinary page to swipe on. A test asserts the gutters are there at phone width,
-and that an 8×8 tile did not fall under 36px in the process, since the double-tap needs a target.
+and that an 8×8 tile does not fall below the floor in the process, since the double-tap needs a
+target.
+
+**What that floor is was arithmetic, and the arithmetic was wrong.** The figure this record
+carried before the board existed was 38px on a 390px screen, reached by taking the 88px of
+gutters off the viewport and dividing by eight. It left out the board's own border, its padding
+and the seven gaps between the tiles, all of which come out of the same width. Measured on
+2026-09-18, with the board's phone padding cut to 4px and its gaps to 3px to give the tiles what
+could be spared:
+
+| Viewport | Gutter either side | An 8×8 tile |
+| -------- | ------------------ | ----------- |
+| 360px    | 44px               | 30px        |
+| 390px    | 44px               | 34px        |
+| 412px    | 44px               | 37px        |
+
+So **the floor is 33px**, not 36. The gutters are the requirement and they hold exactly; the tile
+is what is left over, and on the narrowest phones it is smaller than the estimate promised. What
+makes 33px liveable is that precision is only wanted once: the first tap of a double-tap crosses
+the square, the second lands on the square the finger is already on, and a tap that misses puts a
+cross on a neighbour, which costs nothing and comes off with another tap. A plant that has to be
+exact has two other ways in — the keyboard and the right button (UX-1, UX-16).
 
 ## Layout
 

@@ -1,0 +1,44 @@
+.panel {
+  position: fixed;
+  right: var(--gutter);
+  bottom: var(--gutter);
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  background: var(--tile);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px var(--shadow);
+  font-size: 14px;
+}
+
+.head {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.why {
+  margin: 0;
+  max-width: 24em;
+  color: var(--ink-faint);
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.button {
+  padding: 7px 12px;
+  background: transparent;
+  border: 1px solid var(--edge-strong);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

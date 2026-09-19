@@ -1,0 +1,162 @@
+import { memo } from 'react';
+import styles from './Board.module.css';
+import { clueIsDone } from '../model/game.ts';
+import type { HintView } from '../model/hint.ts';
+import type { GameState, Mark, Owner, Puzzle } from '../model/types.ts';
+import type { Flash } from '../controller/useFlash.ts';
+
+/** A flower: a ring of eight petals on a dark centre, drawn rather than typed. */
+function Flower() {
+  return (
+    <svg className={styles.mark} viewBox="0 0 100 100" aria-hidden="true">
+      <g className={styles.petals}>
+        {Array.from({ length: 8 }, (_, petal) => {
+          const angle = (petal * Math.PI) / 4;
+          return (
+            <ellipse
+              key={petal}
+              cx={50 + Math.cos(angle) * 26}
+              cy={50 + Math.sin(angle) * 26}
+              rx={17}
+              ry={12}
+              transform={`rotate(${(petal * 180) / 4} ${50 + Math.cos(angle) * 26} ${50 + Math.sin(angle) * 26})`}
+            />
+          );
+        })}
+      </g>
+      <circle className={styles.centre} cx="50" cy="50" r="14" />
+    </svg>
+  );
+}
+
+/** A cross: two strokes, so it scales with the tile and reads the same in both themes. */
+function Cross() {
+  return (
+    <svg className={styles.mark} viewBox="0 0 100 100" aria-hidden="true">
+      <g className={styles.cross}>
+        <line x1="26" y1="26" x2="74" y2="74" />
+        <line x1="74" y1="26" x2="26" y2="74" />
+      </g>
+    </svg>
+  );
+}
+
+interface TileProps {
+  readonly index: number;
+  readonly kind: 'clue' | 'square';
+  readonly value: number | null;
+  readonly done: boolean;
+  readonly mark: Mark;
+  readonly owner: Owner | null;
+  readonly flash: Flash['kind'] | null;
+  readonly hint: 'clue' | 'target' | 'pivot' | null;
+  readonly ghost: Mark | null;
+  readonly cursor: boolean;
+  readonly diagonal: number;
+  readonly label: string;
+}
+
+/**
+ * Every piece of a tile's state is a `data-` attribute. CSS module class names are hashed, so
+ * the browser specs need something stable to hold on to.
+ */
+const Tile = memo(function Tile(props: TileProps) {
+  const shown = props.ghost ?? props.mark;
+
+  return (
+    <div
+      className={styles.tile}
+      data-index={props.index}
+      data-kind={props.kind}
+      {...(props.value === null ? {} : { 'data-value': props.value })}
+      {...(props.kind === 'clue' ? { 'data-done': String(props.done) } : {})}
+      {...(props.kind === 'square'
+        ? { 'data-mark': props.mark === 'unknown' ? 'none' : props.mark }
+        : {})}
+      {...(props.owner === null ? {} : { 'data-owner': props.owner })}
+      {...(props.flash === null ? {} : { 'data-flash': props.flash })}
+      {...(props.hint === null ? {} : { 'data-hint': props.hint })}
+      {...(props.cursor ? { 'data-cursor': 'true' } : {})}
+      style={{ '--diagonal': props.diagonal } as React.CSSProperties}
+      role="gridcell"
+      aria-label={props.label}
+    >
+      {props.kind === 'clue' ? <span className={styles.number}>{props.value}</span> : null}
+      {shown === 'flower' ? <Flower /> : null}
+      {shown === 'cross' ? <Cross /> : null}
+    </div>
+  );
+});
+
+export interface BoardProps {
+  readonly puzzle: Puzzle;
+  readonly state: GameState;
+  readonly flash: Flash | null;
+  readonly hint: HintView | null;
+  readonly cursor: number | null;
+  readonly cleared: boolean;
+  readonly handlers: {
+    readonly onPointerDown: (event: React.PointerEvent<HTMLElement>) => void;
+    readonly onPointerMove: (event: React.PointerEvent<HTMLElement>) => void;
+    readonly onPointerUp: (event: React.PointerEvent<HTMLElement>) => void;
+    readonly onContextMenu: (event: React.MouseEvent<HTMLElement>) => void;
+  };
+}
+
+function labelFor(kind: 'clue' | 'square', value: number | null, mark: Mark): string {
+  if (kind === 'clue') return `Clue ${value}`;
+  if (mark === 'flower') return 'Flower';
+  if (mark === 'cross') return 'Crossed';
+  return 'Blank square';
+}
+
+export function Board({ puzzle, state, flash, hint, cursor, cleared, handlers }: BoardProps) {
+  const ghosts = new Map(hint?.targets.map(({ index, mark }) => [index, mark]) ?? []);
+  const hintClues = new Set(hint?.clues ?? []);
+
+  return (
+    <div
+      className={styles.board}
+      id="board"
+      role="grid"
+      aria-label="The board"
+      data-size={puzzle.size}
+      data-cleared={String(cleared)}
+      style={{ gridTemplateColumns: `repeat(${puzzle.size}, 1fr)` }}
+      {...handlers}
+    >
+      {puzzle.cells.map((cell, index) => {
+        const kind = cell.kind;
+        const value = cell.kind === 'clue' ? cell.value : null;
+        const mark = state.marks[index] ?? 'unknown';
+        const ghost = mark === 'unknown' ? (ghosts.get(index) ?? null) : null;
+
+        return (
+          <Tile
+            key={index}
+            index={index}
+            kind={kind}
+            value={value}
+            done={cell.kind === 'clue' && clueIsDone(puzzle, state.marks, index)}
+            mark={mark}
+            owner={state.owners[index] ?? null}
+            flash={flash?.index === index ? flash.kind : null}
+            hint={
+              hintClues.has(index)
+                ? 'clue'
+                : hint?.pivot === index
+                  ? 'pivot'
+                  : ghost !== null
+                    ? 'target'
+                    : null
+            }
+            ghost={ghost}
+            cursor={cursor === index}
+            diagonal={Math.floor(index / puzzle.size) + (index % puzzle.size)}
+            label={labelFor(kind, value, mark)}
+          />
+        );
+      })}
+    </div>
+  );
+}

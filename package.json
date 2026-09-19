@@ -15,7 +15,8 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "deploy:check": "wrangler deploy --dry-run --config wrangler.jsonc && wrangler deploy --dry-run --config worker/wrangler.jsonc"
+    "deploy:check": "wrangler deploy --dry-run --config wrangler.jsonc && wrangler deploy --dry-run --config worker/wrangler.jsonc",
+    "screenshot": "SWEEPLE_SCREENSHOT=1 playwright test screenshot --project=desktop"
   },
   "dependencies": {
     "react": "^19.3.0",

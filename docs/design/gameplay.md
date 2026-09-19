@@ -127,9 +127,9 @@ result of its author's tuning against real play rather than a guess made here:
 
 **The grid is 6×6 for Easy and 8×8 for the rest, and the technique is the lever, not the size.**
 Bigger boards would have been the obvious way to make a level harder, and they are the wrong one
-here for the reason the phone decides: at 8×8 a tile is about 38px wide on a 390px screen with the
-gutters _Layout_ in [interface.md](interface.md) asks for, and that is the floor for a double-tap
-target. The original ships 6×6 and 8×8 only, for what reads as the same reason. About 45% of the
+here for the reason the phone decides: at 8×8 a tile is barely wide enough for a double-tap once
+the gutters UX-5 asks for have had their 44px either side, and the measured widths are under
+_Layout_ in [interface.md](interface.md). The original ships 6×6 and 8×8 only, for what reads as the same reason. About 45% of the
 squares dealt hold a flower, before clues are laid over some of them.
 
 **The columns of this table are levers, and they are the original's tuning rather than anything

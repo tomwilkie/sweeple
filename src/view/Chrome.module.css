@@ -1,0 +1,118 @@
+.chrome {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wordmark {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  color: var(--ink);
+  /* Five taps inside two seconds open the developer menu, so the wordmark takes pointers. */
+  touch-action: manipulation;
+}
+
+.controls {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.control {
+  padding: 7px 11px;
+  background: transparent;
+  border: 1px solid var(--edge-strong);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.control:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.control[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.holder {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 232px;
+  padding: 6px;
+  background: var(--tile);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 28px var(--shadow);
+}
+
+.item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  text-align: left;
+  font-size: 15px;
+}
+
+.item:hover {
+  background: var(--paper-sunk);
+}
+
+.item[aria-checked='true'] .name::after {
+  content: ' ✓';
+  color: var(--accent);
+}
+
+.name {
+  display: block;
+  font-weight: 600;
+}
+
+.second {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+/* Below the two-column breakpoint the wordmark takes its own line and the controls centre
+   under it: four controls and a wordmark want more width than a phone has. */
+@media (width <= 700px) {
+  .chrome {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .controls {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* A menu anchored to the right of a button in the middle of a 412px screen starts left of
+     the page, so under this breakpoint the menus hang from the ends of the row instead. */
+  .holder {
+    position: static;
+  }
+
+  .menu {
+    left: 0;
+    right: 0;
+    min-width: 0;
+  }
+}

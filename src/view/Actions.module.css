@@ -1,0 +1,52 @@
+.actions {
+  display: grid;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.action {
+  flex: 1;
+  padding: 11px 14px;
+  background: var(--tile);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.action:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.action[data-armed='true'] {
+  border-color: var(--wrong);
+  color: var(--wrong);
+  background: var(--wrong-wash);
+}
+
+.readout {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.readout[data-verdict='wrong'] {
+  color: var(--wrong);
+}
+
+.readout[data-verdict='settled'],
+.readout[data-verdict='theirs'] {
+  color: var(--settled);
+}

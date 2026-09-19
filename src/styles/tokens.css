@@ -44,6 +44,11 @@
      from (UX-5). */
   --board-gutter: 28px;
   --column: 520px;
+  /* index.html asks for `viewport-fit=cover`, so the page runs under a phone's own bars
+     rather than stopping above them. Anything docked to the foot of the viewport adds this,
+     or it opens under the navigation bar where it cannot be read or tapped (UX-19). It is
+     zero everywhere that has no inset to report. */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 
   color-scheme: light;
 }

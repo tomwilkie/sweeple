@@ -1,7 +1,7 @@
 .panel {
   position: fixed;
   right: var(--gutter);
-  bottom: var(--gutter);
+  bottom: calc(var(--gutter) + var(--safe-bottom));
   z-index: 40;
   display: grid;
   gap: 8px;

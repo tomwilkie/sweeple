@@ -9,26 +9,27 @@ it are in [gameplay.md](gameplay.md), and the code it is drawn by is in
 Only the requirements about the interface live here, numbered `UX-1` upwards — see
 [DESIGN.md](../../DESIGN.md) for the other three tables and for how the numbering works.
 
-| #     | Requirement                                                                                                                                       |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UX-1  | One tap crosses a square and two plant a flower; right-click plants on a desktop, since the move that can cost a life gets the deliberate gesture |
-| UX-2  | Dragging across the board paints a line of crosses, and a fast drag skips no square on the way                                                    |
-| UX-3  | **Share** sends a link to that exact board, into the device's own share sheet where it has one and to the clipboard where it does not             |
-| UX-4  | A light / dark toggle that follows the device until told otherwise                                                                                |
-| UX-5  | On a phone the board must not swallow every swipe: a margin either side to scroll from                                                            |
-| UX-6  | A flower the other player plants blooms on your board in their colour, so you see it land rather than find it there                               |
-| UX-7  | One progress bar above the board, split into a segment per player, with a tile each for the flowers planted and the lives left                    |
-| UX-8  | When a match finishes, make it clear who won and how                                                                                              |
-| UX-9  | Starting a match is reachable from the board itself, in the same menu as sharing it                                                               |
-| UX-10 | The page carries the usual diagonal GitHub corner, and links to Sunflowers where it mentions it                                                   |
-| UX-11 | The README shows a screenshot of a board part-way through                                                                                         |
-| UX-12 | A new board's clock must never show a negative time, even for the first second                                                                    |
-| UX-13 | One row of chrome beside the wordmark — new game, share, how to play, theme — and nothing between it and the board                                |
-| UX-14 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                                               |
-| UX-15 | A hint shows the clues it reasons from before it points at the squares it settles, and says why in one sentence                                   |
-| UX-16 | The board plays from the keyboard: arrows move a cursor, Space crosses, Enter plants                                                              |
-| UX-17 | A rematch is offered in the **Share** menu, and only after the board on screen is over                                                            |
-| UX-18 | Red is for a wrong flower; a square that is already settled flashes amber instead                                                                 |
+| #     | Requirement                                                                                                                                               |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UX-1  | One tap crosses a square and two plant a flower; right-click plants on a desktop, since the move that can cost a life gets the deliberate gesture         |
+| UX-2  | Dragging across the board paints a line of crosses, and a fast drag skips no square on the way                                                            |
+| UX-3  | **Share** sends a link to that exact board, into the device's own share sheet where it has one and to the clipboard where it does not                     |
+| UX-4  | A light / dark toggle that follows the device until told otherwise                                                                                        |
+| UX-5  | On a phone the board must not swallow every swipe: a margin either side to scroll from                                                                    |
+| UX-6  | A flower the other player plants blooms on your board in their colour, so you see it land rather than find it there                                       |
+| UX-7  | One progress bar above the board, split into a segment per player, with a tile each for the flowers planted and the lives left                            |
+| UX-8  | When a match finishes, make it clear who won and how                                                                                                      |
+| UX-9  | Starting a match is reachable from the board itself, in the same menu as sharing it                                                                       |
+| UX-10 | The page carries the usual diagonal GitHub corner, and links to Sunflowers where it mentions it                                                           |
+| UX-11 | The README shows a screenshot of a board part-way through                                                                                                 |
+| UX-12 | A new board's clock must never show a negative time, even for the first second                                                                            |
+| UX-13 | One row of chrome beside the wordmark — new game, share, how to play, theme — and nothing between it and the board                                        |
+| UX-14 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                                                       |
+| UX-15 | A hint shows the clues it reasons from before it points at the squares it settles, and says why in one sentence                                           |
+| UX-16 | The board plays from the keyboard: arrows move a cursor, Space crosses, Enter plants                                                                      |
+| UX-17 | A rematch is offered in the **Share** menu, and only after the board on screen is over                                                                    |
+| UX-18 | Red is for a wrong flower; a square that is already settled flashes amber instead                                                                         |
+| UX-19 | Nothing the game opens sits under a phone's own bars: menus hang from the row that opened them, and anything docked to the foot clears the home indicator |
 
 ## Input
 
@@ -176,6 +177,15 @@ the hint panel are the only things that appear beside or over it, and the hint p
 foot of the viewport rather than floating beside a square, because the foot is the one edge clear
 of the board at every width.
 
+**The foot of the viewport is not the foot of the screen (UX-19).** `index.html` asks for
+`viewport-fit=cover`, which is what lets the board's background run to the edges of a phone, and
+the price of it is that the page also runs under the bars the phone draws over the bottom. So
+`--safe-bottom` is `env(safe-area-inset-bottom, 0px)`, and everything that docks to the foot adds
+it: the hint panel, the toast, the developer menu and the page's own bottom padding. It resolves
+to zero on every device with no inset to report, which is why the browser suite cannot assert it
+— Chromium in a headless run has no home indicator — and the reasoning above is the only argument
+for it.
+
 ## The chrome across the top (UX-13)
 
 **One row: the wordmark, then New game, Share, How to play and the theme.** Nothing stands
@@ -185,11 +195,23 @@ the address in the browser's own bar and printed beside the field in the help di
 two places is two things to keep in step, and the fragment is the one that cannot drift.
 
 **Below 700px the wordmark takes its own line and the controls centre under it**, since four
-controls and a wordmark want more width than a phone has. Under that breakpoint the menus hang
-from the ends of the controls row rather than from their own triggers, because a menu anchored to
-the right of a button in the middle of a 412px screen starts left of the page. A browser test
-opens both menus at both widths and requires them to be on the screen, and measures the wordmark
-and the four controls against the GitHub corner and requires no overlap.
+controls and a wordmark want more width than a phone has. Under that breakpoint the menus span
+the controls row rather than hanging from their own triggers, because a menu anchored to the
+right of a button in the middle of a 412px screen starts left of the page.
+
+**The row is what they hang from, so the row is what is positioned (UX-19).** Making the holder
+`position: static` to free the menu from its trigger handed it to the initial containing block
+instead, where `top: calc(100% + 6px)` means 100% of the viewport rather than 100% of the row:
+both menus opened 702px lower than intended, at the foot of the page, under the navigation bar
+an iPhone draws there. A dropdown nobody can read or tap is worse than no dropdown, because it
+looks like the game is broken rather than the menu. `position: relative` on the controls row is
+the whole fix. The check was written first and measured 702px against the broken code; it now
+requires the menu to open within 16px of the foot of the row and to end above the foot of the
+viewport, at both widths.
+
+A browser test also opens both menus at both widths and requires them to be on the screen
+horizontally, which is the assertion that let this through: it measured the sides and never the
+top.
 
 ## Starting a board
 

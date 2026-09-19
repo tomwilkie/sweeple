@@ -3,7 +3,7 @@
 .panel {
   position: fixed;
   right: var(--gutter);
-  bottom: var(--gutter);
+  bottom: calc(var(--gutter) + var(--safe-bottom));
   left: var(--gutter);
   z-index: 30;
   max-width: 420px;

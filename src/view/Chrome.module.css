@@ -99,13 +99,20 @@
     gap: 10px;
   }
 
+  /* A menu anchored to the right of a button in the middle of a 412px screen starts left of
+     the page, so under this breakpoint the menus span the row instead — and the row is what
+     they hang from, so the row is what is positioned.
+
+     `position: static` on the holder alone hands the menu to the initial containing block,
+     where `top: calc(100% + 6px)` is 100% of the viewport rather than of the row: the menu
+     opens at the foot of the page, under a phone's own navigation bar, unreadable and
+     untappable (UX-19). */
   .controls {
+    position: relative;
     justify-content: center;
     flex-wrap: wrap;
   }
 
-  /* A menu anchored to the right of a button in the middle of a 412px screen starts left of
-     the page, so under this breakpoint the menus hang from the ends of the row instead. */
   .holder {
     position: static;
   }

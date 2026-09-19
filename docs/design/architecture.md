@@ -50,10 +50,10 @@ needs is computed from its code.
 immutable `GameState`, with selectors for everything the screen needs. The modules, and what each
 is answerable for:
 
-- `types.ts` — the domain types: `LevelId`, `Difficulty`, `Cell`, `Mark` (`unknown`, `cross` or
-  `flower`), `Puzzle` and `GameState`.
-- `rng.ts` — `mulberry32`, `shuffle` and `pick`, copied from Squiggle GB: the one source of
-  randomness the generator draws on, so a seed is the whole of a board (ARCH-3).
+- `types.ts` — the domain types: `LevelId`, `Technique`, `Difficulty`, `Cell`, `Mark`
+  (`unknown`, `cross` or `flower`), `Puzzle` and `GameState`.
+- `rng.ts` — `mulberry32`, `below`, `shuffle` and `pick`, copied from Squiggle GB: the one
+  source of randomness the generator draws on, so a seed is the whole of a board (ARCH-3).
 - `grid.ts` — the geometry: the eight neighbours of every cell, computed once per size.
 - `solver.ts` — the techniques, in the order a hint and a rating try them (ARCH-7): `deduce`
   finds the single next deduction from a board as it stands; `settle` runs the rules to a fixed
@@ -164,11 +164,14 @@ the order tried — always the simplest that applies, which is how a careful pla
 `settle` runs those at a fixed point, each level including the ones under it; `deduce` returns the
 first one that applies, with the clues and squares involved and the numbers a hint needs to say
 why; and `rate` replays a board from empty with `deduce`, counting the basic, subset, overlap
-and what-if steps, the longest and the total chain, the openings on the empty board, and the
-average width — how many basic moves were available at each step, which is what places an Easy
-board as more or less forgiving. The tier is the hardest technique the replay needed. The
-original's fifth pass, either-way, and its longer chain cap are not ported (see _Not built_ in
-[gameplay.md](gameplay.md)); the shape leaves room for both.
+and what-if steps, how many deductions it took in all, the longest and the total chain, the
+openings on the empty board, and the average width — how many basic moves were available at each
+step, which is what places an Easy board as more or less forgiving. The tier is the hardest
+technique the replay needed. The original's fifth pass, either-way, and its longer chain cap are
+not ported (see _Not built_ in [gameplay.md](gameplay.md)); the shape leaves room for both.
+`deduce` and `settle` take the cap as an argument defaulting to `MAX_WHAT_IF_FIRINGS`, which is
+what that room amounts to, and what lets a test show a board coming out one firing past the cap
+and not at it.
 
 Two rules about the port are worth stating. **The solver is deterministic**: nothing in it draws a
 random number, and the cells and clues are scanned in index order, so the same board rates the

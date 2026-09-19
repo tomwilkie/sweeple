@@ -5,7 +5,7 @@
  * `useGame` keeps the address bar on the board being played by comparing the board code
  * alone, never the whole fragment.
  */
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { formatCode, newRoom, parseLocation, type BoardCode } from '../model/code.ts';
 import { mulberry32 } from '../model/rng.ts';
 import type { LevelId } from '../model/types.ts';
@@ -63,5 +63,8 @@ export function useRoom(code: BoardCode | null, newGrid: (level: LevelId) => str
 
   const link = `${window.location.origin}${window.location.pathname}#${hash}`;
 
-  return { room, startMatch, leaveMatch, moveTo, link };
+  return useMemo(
+    () => ({ room, startMatch, leaveMatch, moveTo, link }),
+    [room, startMatch, leaveMatch, moveTo, link],
+  );
 }

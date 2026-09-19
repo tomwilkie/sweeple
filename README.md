@@ -61,8 +61,6 @@ wandering off to another and coming back does not throw a sitting away.
 
 ## Two players, one board
 
-This is what the match will be, and it is the last thing left to build.
-
 Two of you, two devices, one board. Press **Share** and choose **Start a match** — the invite link
 comes with it. Send it to the other player: it carries the board and the room together, so joining
 is opening it.
@@ -93,16 +91,17 @@ from the keyboard too: arrows move, Space crosses, Enter plants.
 
 ## Where it stands
 
-**The game on your own is built and plays through.** The solver, the generator and the reducer
-are done, and so is the screen they drive: input, the chrome, the status bar, the hint panel, the
-help dialog, the themes, persistence and the board code in the URL.
+**The game is built, on your own and for two.** The solver, the generator and the reducer; the
+screen they drive; the relay that sequences a match; and the match on the screen — the waiting
+screen, the count-in, the pause, the banner and the rematch.
 
-**The relay is built**, and so is the client's end of the wire: the Durable Object that sequences
-a room's claims, the fold that turns its log into a score, and the queue that blooms the other
-player's flowers. What is left is the screen for it — the waiting screen, the count-in, the pause,
-the banner and the rematch — which is the last milestone under _Order of work_ in
-[docs/design/workflow.md](docs/design/workflow.md), the sequence this is built in, milestone by
-milestone, each one correcting the record with what it measured.
+What is left is not code. The site needs a Cloudflare account behind it: two repository secrets,
+a repository variable and the custom domain, which are listed under _Deploying_. Until those
+exist, `npm run dev` plays the whole game locally, and `npm run test:worker` plays a match
+against a real relay.
+
+_Order of work_ in [docs/design/workflow.md](docs/design/workflow.md) is the sequence this was
+built in, milestone by milestone, each one correcting the record with what it measured.
 
 ## Layout
 

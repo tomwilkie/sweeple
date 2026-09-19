@@ -102,8 +102,7 @@ milliseconds without a browser. A third holds `wire.ts` to importing nothing at 
 loaded, persistence and the URL), `useBoardInput` (pointer handling: the tap, the
 double-tap window, the paint-drag and the right-click, UX-1, UX-2), `useKeys` (the cursor and the
 two keys, UX-16), `useFlash`, `useToast`, `useMenu`, `useTheme` (UX-4), `useMatch`, `useHash`,
-`useRoom` with `useRematch` beside it, `useOpponentBloom` (UX-6), `useCountdown` and `useDevMenu`
-(ARCH-6); plus plain modules for `storage`, `share` (the platform's share sheet and the clipboard
+`useRoom` and `useDevMenu` (ARCH-6); plus plain modules for `storage`, `share` (the platform's share sheet and the clipboard
 behind it, UX-3), `wallClock` (the one interval every reader of the clock subscribes to, through
 `useSyncExternalStore`), `matchSocket` — a plain class, so reconnecting and asking only for what
 was missed are testable without a browser — and `opponentBlooms`, the clock behind UX-6, a plain
@@ -111,14 +110,24 @@ class for the same reason and read through `useSyncExternalStore`. The pointer a
 turns a drag into the run of squares it crossed lives in `paintPath.ts` and is pure and
 separately tested.
 
-**Two hooks this record named before the code and the code did not need.** `useElapsed` was to
-have wrapped the wall clock and returned the board's elapsed seconds; the reducer's
-`elapsedSeconds` is a pure function of the state and a moment, so the screen reads
-`useWallSeconds` and passes it in, and a hook between the two would have held nothing. `useHint`
-was to have owned the hint on the screen; the hint is in `GameState`, because it has to survive a
-board being saved and come off on its own when its squares are marked, so the reducer owns it and
-`hintView` in the model turns it into what is drawn. Both are cases where the layering the record
-asked for is cheaper one layer down than it looked from outside.
+**Five hooks this record named before the code, and the code did not need.** Each is a case where
+the layering the record asked for turned out to be cheaper one layer down than it looked from
+outside.
+
+- `useElapsed` was to have wrapped the wall clock and returned the board's elapsed seconds. The
+  reducer's `elapsedSeconds` is a pure function of the state and a moment, so the screen reads
+  `useWallSeconds` and passes it in; a hook between the two would have held nothing.
+- `useHint` was to have owned the hint on the screen. The hint is in `GameState`, because it has
+  to survive a board being saved and come off on its own when its squares are marked, so the
+  reducer owns it and `hintView` turns it into what is drawn.
+- `useCountdown` was to have owned the count-in. `countdownUntil` is in `GameState` for the same
+  reason the hint is, and what is left is one `countdown` action and one reading of the wall
+  clock.
+- `useOpponentBloom` was to have wrapped the bloom queue. `opponentBlooms.ts` already exposes
+  `subscribe` and `getSnapshot`, which is exactly what `useSyncExternalStore` takes, so the App
+  calls it directly rather than through a hook that would only pass the two along.
+- `useRematch` was to have sat beside `useRoom`. A rematch is `mintCode`, one message to the
+  relay and `useRoom.moveTo` when the answer comes back; there was no state for a hook to hold.
 
 **View.** Components that take props and render, with CSS modules and a token file carrying both
 themes: `App`, `Chrome`, `Board` with `Square` and `Clue` inside it, `Status`, `Actions`,
@@ -386,8 +395,16 @@ beat: a reloaded page knows nothing about the roster until the relay's `welcome`
 shows _Connecting…_ for that round trip before the board comes back.
 
 **The clock is held, not restarted.** The reducer takes a `clock` action — running or not, with
-its own `now` — and `useGame` asks for `running: !match.waiting`. It is idempotent on purpose:
-the effect says what it wants every render rather than tracking what it last said. A finished
+its own `now` — and the App asks for it to run only while the board is on the screen: not while
+a match waits, not while it counts in, and not while it is paused. It is idempotent on purpose:
+the effect says what it wants every render rather than tracking what it last said.
+
+**Idempotent means the very same object, not an equal one.** `historyReducer` hands back the
+history it was given when an action changed nothing, and `useGame`'s reducer hands back the same
+`Loaded`; `useMatch` and `useRoom` memoise what they return. Each of those was a copy at first,
+and the four together were an infinite render: an effect ran, dispatched a no-op, got a new
+object, and ran again. React stopped it with error 185 and a blank page, which is how it was
+found. The test that pins it asserts object identity rather than equality. A finished
 board's clock is left alone, because that is the time it took. The countdown is `countdownUntil`
 in the same state, a moment the clock starts at; `countdownLeft` reads it against `now`, and the
 hook is the interval that asks.

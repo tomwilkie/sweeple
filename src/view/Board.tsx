@@ -51,6 +51,7 @@ interface TileProps {
   readonly flash: Flash['kind'] | null;
   readonly hint: 'clue' | 'target' | 'pivot' | null;
   readonly ghost: Mark | null;
+  readonly bloom: boolean;
   readonly cursor: boolean;
   readonly diagonal: number;
   readonly label: string;
@@ -76,6 +77,7 @@ const Tile = memo(function Tile(props: TileProps) {
       {...(props.owner === null ? {} : { 'data-owner': props.owner })}
       {...(props.flash === null ? {} : { 'data-flash': props.flash })}
       {...(props.hint === null ? {} : { 'data-hint': props.hint })}
+      {...(props.bloom ? { 'data-bloom': 'true' } : {})}
       {...(props.cursor ? { 'data-cursor': 'true' } : {})}
       style={{ '--diagonal': props.diagonal } as React.CSSProperties}
       role="gridcell"
@@ -95,6 +97,8 @@ export interface BoardProps {
   readonly hint: HintView | null;
   readonly cursor: number | null;
   readonly cleared: boolean;
+  /** The square whose flower is blooming, which the tile carries for the duration (UX-6). */
+  readonly bloom: number | null;
   readonly handlers: {
     readonly onPointerDown: (event: React.PointerEvent<HTMLElement>) => void;
     readonly onPointerMove: (event: React.PointerEvent<HTMLElement>) => void;
@@ -110,7 +114,16 @@ function labelFor(kind: 'clue' | 'square', value: number | null, mark: Mark): st
   return 'Blank square';
 }
 
-export function Board({ puzzle, state, flash, hint, cursor, cleared, handlers }: BoardProps) {
+export function Board({
+  puzzle,
+  state,
+  flash,
+  hint,
+  cursor,
+  cleared,
+  bloom,
+  handlers,
+}: BoardProps) {
   const ghosts = new Map(hint?.targets.map(({ index, mark }) => [index, mark]) ?? []);
   const hintClues = new Set(hint?.clues ?? []);
 
@@ -151,6 +164,7 @@ export function Board({ puzzle, state, flash, hint, cursor, cleared, handlers }:
                     : null
             }
             ghost={ghost}
+            bloom={bloom === index}
             cursor={cursor === index}
             diagonal={Math.floor(index / puzzle.size) + (index % puzzle.size)}
             label={labelFor(kind, value, mark)}

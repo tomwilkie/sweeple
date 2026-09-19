@@ -1,28 +1,62 @@
-name: Claude review
+name: Claude Code Review
 
 on:
   pull_request:
-    types: [opened, synchronize]
+    types: [opened, synchronize, ready_for_review, reopened]
 
 jobs:
-  review:
+  claude-review:
     runs-on: ubuntu-latest
+    # Three ways in, and the action takes whichever is filled: a subscription's OAuth
+    # token, an API key, or workload identity federation, which is identifiers rather
+    # than a credential and so lives in repository variables. `if:` cannot see the
+    # `secrets` context and can see `env`, so they are reduced to a flag here for the
+    # steps below to test (WF-10).
+    env:
+      CREDENTIALLED:
+        ${{ (secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' ||
+        vars.ANTHROPIC_FEDERATION_RULE_ID != '') && 'yes' || '' }}
     # This one reads and comments; it does no work on the repository, so it needs no write
-    # access to the contents.
+    # access to the contents. `id-token: write` is what the action exchanges for its
+    # GitHub App token, and for the Anthropic one under federation.
     permissions:
       contents: read
       pull-requests: write
       issues: read
       id-token: write
+
     steps:
-      - uses: actions/checkout@v5
+      - name: Say why there is no review
+        if: env.CREDENTIALLED == ''
+        run: |
+          echo "No Anthropic credentials are configured, so this pull request gets no review." >> "$GITHUB_STEP_SUMMARY"
+          echo "Set a CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret to turn it on." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout repository
+        if: env.CREDENTIALLED != ''
+        uses: actions/checkout@v5
         with:
           fetch-depth: 1
-      - uses: anthropics/claude-code-action@v1
+
+      - name: Run Claude Code Review
+        id: claude-review
+        if: env.CREDENTIALLED != ''
+        uses: anthropics/claude-code-action@v1
         with:
+          # An unset secret arrives as the empty string, which the action reads as absent,
+          # so all four can be passed and the configured one wins. A static credential
+          # takes precedence over federation where both are set.
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          # A review of this repository is a review against its record, which is the whole
+          # reason the record is written before the code (WF-9).
           prompt: |
             Review this pull request against the design record in DESIGN.md and the four
             documents it indexes, and against the rules in CLAUDE.md. Say where the code and
             the record disagree, where a behaviour change arrived without its design edit, and
             where a bug fix arrived without a test. Use `docs-style` for the prose.
+          # Findings land on the lines they are about rather than in one comment at the end.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment"

@@ -8,17 +8,18 @@ in [gameplay.md](gameplay.md), [architecture.md](architecture.md) and [interface
 Only the requirements about the workflow live here, numbered `WF-1` upwards — see
 [DESIGN.md](../../DESIGN.md) for the other three tables and for how the numbering works.
 
-| #    | Requirement                                                                                                                                                           |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| WF-1 | Every merge to `main` publishes a new version, and every pull request carries a link to a playable preview of it                                                      |
-| WF-2 | Dependencies and the actions CI runs on are kept current on their own, as pull requests                                                                               |
-| WF-3 | The site answers on a domain of its own, `sweeple.cmp.mov`, and the README sends a reader there                                                                       |
-| WF-4 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                                                           |
-| WF-5 | Test coverage is measured, and a check stops it slipping                                                                                                              |
-| WF-6 | The prose has a house style of its own, written down where it is read                                                                                                 |
-| WF-7 | Several checkouts can run the browser suite at once, and a run never tests a build it did not make                                                                    |
-| WF-8 | Requirement numbers carry a prefix per document, so two branches writing about different parts of the game cannot collide over one                                    |
-| WF-9 | The design record precedes the code: every milestone is built to these documents, and the figures they hold as targets are replaced by measurements as they are taken |
+| #     | Requirement                                                                                                                                                           |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WF-1  | Every merge to `main` publishes a new version, and every pull request carries a link to a playable preview of it                                                      |
+| WF-2  | Dependencies and the actions CI runs on are kept current on their own, as pull requests                                                                               |
+| WF-3  | The site answers on a domain of its own, `sweeple.cmp.mov`, and the README sends a reader there                                                                       |
+| WF-4  | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                                                           |
+| WF-5  | Test coverage is measured, and a check stops it slipping                                                                                                              |
+| WF-6  | The prose has a house style of its own, written down where it is read                                                                                                 |
+| WF-7  | Several checkouts can run the browser suite at once, and a run never tests a build it did not make                                                                    |
+| WF-8  | Requirement numbers carry a prefix per document, so two branches writing about different parts of the game cannot collide over one                                    |
+| WF-9  | The design record precedes the code: every milestone is built to these documents, and the figures they hold as targets are replaced by measurements as they are taken |
+| WF-10 | Either workflow takes whichever Anthropic credential the repository has, and a repository with none gets a skipped check rather than a red one                        |
 
 **This project copies Squiggle GB's workflow wholesale**, which is what the brief asked for, and
 every requirement here except WF-9 is that project's requirement with the name changed. The
@@ -280,6 +281,46 @@ approval" in a run with nobody there to approve it, so `claude_args` adds `npm`,
 action on the same Node as `check` in `ci.yml`. Playwright's browser is deliberately not
 pre-installed: `npx playwright install chromium` is one allowed command away on the runs that
 change behaviour, and a 174 MB download is not worth paying on the ones that answer a question.
+
+**Both jobs take whichever credential the repository has (WF-10).** The action offers three ways
+in, and which one a repository wants is not a decision a workflow file should make for it:
+
+- `CLAUDE_CODE_OAUTH_TOKEN`, a repository secret, which a Claude subscription produces by running
+  `claude setup-token` locally. It carries the subscription rather than API credit, and it is what
+  this repository uses.
+- `ANTHROPIC_API_KEY`, a repository secret, billed as API usage.
+- Workload identity federation, which exchanges the run's GitHub OIDC token for a short-lived
+  Anthropic one and stores no credential at all. Its values are identifiers rather than secrets, so
+  they live in repository variables, and `id-token: write` in the `permissions:` block is what the
+  exchange needs.
+
+All of them are passed to the action, because an unset secret arrives as the empty string and the
+action reads that as absent; a static credential wins where both are set. Either job also needs the
+Claude GitHub app installed on the repository, which is what it posts its comments as.
+
+**Neither job fails for want of one.** Given no credential at all, the action still ran, came back
+`Environment variable validation failed`, and turned every open pull request red for a reason that
+had nothing to do with the code in it — which is how this was found. Each job now reduces the three
+to one flag in its own `env`, because `if:` can see the `env` context and cannot see `secrets`, and
+guards every step on it; with nothing configured the job writes two lines into the step summary —
+what is missing and which secret turns it on — and passes. A review that did not happen is not a
+failing check, and a red check that means nothing teaches a reader to ignore the red ones that mean
+something.
+
+**The starter template that `/install-github-app` writes undoes both of the paragraphs above**, and
+did, in the pull request that installed the app here. It sets every `permissions:` line to `read`,
+which is the exact `403` WF-4 exists to record; it drops the Node preparation and the allowed
+commands, so nothing in _Before committing_ can run; and it replaces the review prompt with a
+generic one, which for this repository is the whole point missed — a review here is a review
+against the record. Take the token wiring the installer offers and keep the rest of the file.
+
+**A pull request that changes either workflow gets no review, and that is the app working.** The
+GitHub app mints its token only where the workflow file matches the copy on the default branch, so
+a run from a branch that edits one gets `Workflow validation failed` back, logs that the check was
+skipped, and passes. Without it, editing the workflow would be enough to make the app act on an
+instruction nobody on `main` has reviewed. The cost is that a change to these two files is
+reviewed by a person or not at all, and that the first pull request to add them reviews nothing —
+which is the one to read carefully by hand.
 
 ## House style (WF-6)
 

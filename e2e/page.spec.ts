@@ -36,6 +36,26 @@ test.describe('the chrome across the top (UX-13)', () => {
     }
   });
 
+  test('hangs a menu under the controls rather than at the foot of the page', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+    const viewport = page.viewportSize()!;
+    const controls = (await page.locator('nav').boundingBox())!;
+    const foot = controls.y + controls.height;
+
+    for (const trigger of ['New game', 'Share']) {
+      await page.getByRole('button', { name: trigger }).click();
+      const menu = (await page.locator('[role="menu"]').boundingBox())!;
+
+      // A menu that hangs from the bottom of the page lands under a phone's own navigation
+      // bar, where it cannot be read or tapped (UX-19).
+      expect(menu.y).toBeGreaterThanOrEqual(controls.y);
+      expect(menu.y - foot).toBeLessThan(16);
+      expect(menu.y + menu.height).toBeLessThanOrEqual(viewport.height);
+
+      await page.keyboard.press('Escape');
+    }
+  });
+
   test('keeps the wordmark and the controls clear of the GitHub corner', async ({ page }) => {
     await BoardPage.open(page, EASY);
 

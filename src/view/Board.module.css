@@ -18,6 +18,10 @@
   display: grid;
   place-items: center;
   aspect-ratio: 1;
+  /* A grid item's automatic minimum size is its content, and with `aspect-ratio` that
+     minimum crosses axes. The track already says how wide a tile is. */
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   background: var(--tile);
   border: 1px solid var(--edge);
@@ -29,9 +33,14 @@
   background: var(--tile-clue);
   border-color: var(--edge-strong);
   font-weight: 600;
-  /* The tile is the query container; the number sizes itself against it. Putting the `cqh`
-     on the container itself is circular, and the fallback is 44% of the *viewport*. */
-  container-type: size;
+  /* The tile is the query container; the number sizes itself against it. Putting the unit on
+     the container itself is circular, and the fallback is 44% of the *viewport*.
+
+     `inline-size`, not `size`: a tile's width comes from its grid track and is always
+     resolvable, where its height comes from `aspect-ratio` and needs the engine to apply
+     size containment to an item it is in the middle of sizing. The tile is square, so 44% of
+     its inline size is 44% of its height anyway, and nothing has to be contained to know it. */
+  container-type: inline-size;
   cursor: default;
 }
 
@@ -66,8 +75,9 @@
 
 .number {
   display: block;
-  /* 44% of the tile's height, which is the original's proportion. */
-  font-size: 44cqh;
+  /* 44% of the tile's inline size, which on a square tile is its height: the original's
+     proportion. */
+  font-size: 44cqi;
   line-height: 1;
 }
 

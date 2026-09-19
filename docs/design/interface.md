@@ -30,6 +30,7 @@ Only the requirements about the interface live here, numbered `UX-1` upwards —
 | UX-17 | A rematch is offered in the **Share** menu, and only after the board on screen is over                                                                    |
 | UX-18 | Red is for a wrong flower; a square that is already settled flashes amber instead                                                                         |
 | UX-19 | Nothing the game opens sits under a phone's own bars: menus hang from the row that opened them, and anything docked to the foot clears the home indicator |
+| UX-20 | The board fits the phone it is drawn on, in every browser: no column of an 8×8 falls off the side of the screen                                           |
 
 ## Input
 
@@ -166,6 +167,31 @@ makes 33px liveable is that precision is only wanted once: the first tap of a do
 the square, the second lands on the square the finger is already on, and a tap that misses puts a
 cross on a neighbour, which costs nothing and comes off with another tap. A plant that has to be
 exact has two other ways in — the keyboard and the right button (UX-1, UX-16).
+
+**None of that holds if a track can set its own floor (UX-20).** On iOS the eight columns of an
+8×8 ran off the side of the screen while the board's own box sat exactly where the measurements
+above say it should — the board was the right width and its contents were not. Two things in the
+board left that open, and both are now shut:
+
+- **`repeat(n, 1fr)` is `repeat(n, minmax(auto, 1fr))`**, and that `auto` is the item's automatic
+  minimum size: a track refuses to go below what its tile asks for. Eight tracks that each refuse
+  are eight tracks wider than the board holding them. It is `minmax(0, 1fr)` now, and the tile
+  carries `min-width: 0` beside it, so the track is the only thing that says how wide a tile is.
+- **A clue tile was a `size` container.** Its width comes from its track and is always known; its
+  height comes from `aspect-ratio` and is known only once an engine applies size containment to
+  an item it is in the middle of sizing. Where that does not happen the tile is sized by its
+  contents instead, and `44cqh` has no container to resolve against. The tile is
+  `container-type: inline-size` now and the number is `44cqi` — and because the tile is square,
+  44% of its inline size is the same 44% of its height the original had. Nothing has to be
+  contained for an engine to know it.
+
+**This was diagnosed rather than reproduced.** Chromium lays the board out correctly at 360, 390,
+393, 412 and 430px, before the change and after it, and Chromium is the only engine in the
+browser suite — WebKit is not in the development environment and `playwright install` is not run
+there (WF-2). So the reasoning is the evidence: the board's box was right and its tracks were
+not, which is what an `auto` track minimum does and nothing else in the board does. The new test
+measures the first and last tile against the board's own box rather than measuring the board
+against the page, because the old tests measured the outside of the thing that was correct.
 
 ## Layout
 

@@ -236,6 +236,16 @@ room is a board code and a room code, so a preview and production only meet if t
 the same pair — and the relay deploys from `main` only, since deploying one per branch would hand
 two players a different room each.
 
+**A preview cannot show a message the deployed relay has never heard of.** ARCH-5 asks that a
+client which meets an older counterpart stays playable, and it holds both ways round — but
+playable is not the same as complete. A pull request that adds a client message is previewed
+against the relay on `main`, which drops it: the branch that added the `cross` message could be
+played on its preview and the other player's crosses never appeared, because the production relay
+refused a message it did not know. Read a preview of such a branch for everything else, and take
+the browser suite's match project — which brings up the branch's own relay beside the site — as
+the word on the new message. Say so in the pull request, so a reviewer who tries the preview
+knows what they are looking at.
+
 **A pull request that introduces a Durable Object cannot upload a version at all.** Migrations
 are applied by `wrangler deploy` and refused by `wrangler versions upload` until the migration has
 landed in production, which happens on merge. That is once per new Durable Object class, and the

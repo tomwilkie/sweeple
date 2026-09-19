@@ -58,10 +58,10 @@ export default defineConfig({
       // set at whatever the worst file scores, which is no gate at all.
       thresholds: {
         statements: 96,
-        branches: 92,
+        branches: 93,
         functions: 97,
         lines: 97,
-        'src/model/**': { statements: 97, branches: 94, functions: 100, lines: 100 },
+        'src/model/**': { statements: 98, branches: 95, functions: 100, lines: 100 },
       },
     },
   },

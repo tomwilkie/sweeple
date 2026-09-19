@@ -2,7 +2,7 @@ import { memo } from 'react';
 import styles from './Board.module.css';
 import { clueIsDone } from '../model/game.ts';
 import type { HintView } from '../model/hint.ts';
-import type { GameState, Mark, Owner, Puzzle } from '../model/types.ts';
+import type { GameState, Mark, Owner, Puzzle, TheirMark } from '../model/types.ts';
 import type { Flash } from '../controller/useFlash.ts';
 
 /** A flower: a ring of eight petals on a dark centre, drawn rather than typed. */
@@ -51,6 +51,8 @@ interface TileProps {
   readonly flash: Flash['kind'] | null;
   readonly hint: 'clue' | 'target' | 'pivot' | null;
   readonly ghost: Mark | null;
+  /** Their cross, or the square a mistake of theirs was made on. Null where you have a mark. */
+  readonly theirs: TheirMark | null;
   readonly bloom: boolean;
   readonly cursor: boolean;
   readonly diagonal: number;
@@ -77,6 +79,7 @@ const Tile = memo(function Tile(props: TileProps) {
       {...(props.owner === null ? {} : { 'data-owner': props.owner })}
       {...(props.flash === null ? {} : { 'data-flash': props.flash })}
       {...(props.hint === null ? {} : { 'data-hint': props.hint })}
+      {...(props.theirs === null ? {} : { 'data-theirs': props.theirs })}
       {...(props.bloom ? { 'data-bloom': 'true' } : {})}
       {...(props.cursor ? { 'data-cursor': 'true' } : {})}
       style={{ '--diagonal': props.diagonal } as React.CSSProperties}
@@ -85,7 +88,7 @@ const Tile = memo(function Tile(props: TileProps) {
     >
       {props.kind === 'clue' ? <span className={styles.number}>{props.value}</span> : null}
       {shown === 'flower' ? <Flower /> : null}
-      {shown === 'cross' ? <Cross /> : null}
+      {shown === 'cross' || props.theirs !== null ? <Cross /> : null}
     </div>
   );
 });
@@ -97,6 +100,8 @@ export interface BoardProps {
   readonly hint: HintView | null;
   readonly cursor: number | null;
   readonly cleared: boolean;
+  /** The other player's crosses and mistakes, by square (PLAY-5). */
+  readonly theirMarks: Readonly<Record<number, TheirMark>>;
   /** The square whose flower is blooming, which the tile carries for the duration (UX-6). */
   readonly bloom: number | null;
   readonly handlers: {
@@ -107,10 +112,17 @@ export interface BoardProps {
   };
 }
 
-function labelFor(kind: 'clue' | 'square', value: number | null, mark: Mark): string {
+function labelFor(
+  kind: 'clue' | 'square',
+  value: number | null,
+  mark: Mark,
+  theirs: TheirMark | null,
+): string {
   if (kind === 'clue') return `Clue ${value}`;
   if (mark === 'flower') return 'Flower';
   if (mark === 'cross') return 'Crossed';
+  if (theirs === 'mistake') return 'Their mistake';
+  if (theirs === 'cross') return 'Crossed by them';
   return 'Blank square';
 }
 
@@ -121,6 +133,7 @@ export function Board({
   hint,
   cursor,
   cleared,
+  theirMarks,
   bloom,
   handlers,
 }: BoardProps) {
@@ -146,6 +159,12 @@ export function Board({
         const value = cell.kind === 'clue' ? cell.value : null;
         const mark = state.marks[index] ?? 'unknown';
         const ghost = mark === 'unknown' ? (ghosts.get(index) ?? null) : null;
+        // Their working shows through only where the square is still blank on your board:
+        // your own mark and a hint's ghost both sit on top of it (PLAY-5).
+        const theirs =
+          kind === 'square' && mark === 'unknown' && ghost === null
+            ? (theirMarks[index] ?? null)
+            : null;
 
         return (
           <Tile
@@ -167,10 +186,11 @@ export function Board({
                     : null
             }
             ghost={ghost}
+            theirs={theirs}
             bloom={bloom === index}
             cursor={cursor === index}
             diagonal={Math.floor(index / puzzle.size) + (index % puzzle.size)}
-            label={labelFor(kind, value, mark)}
+            label={labelFor(kind, value, mark, theirs)}
           />
         );
       })}

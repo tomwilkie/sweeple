@@ -56,8 +56,9 @@ export function offer(
     seen = event.seq;
 
     // It never plays your own flowers back at you: you watched yourself plant those, and the
-    // relay hands your own event back like any other. Nor does it play a mistake, which has
-    // no square to bloom on.
+    // relay hands your own event back like any other. A mistake and a cross of theirs land at
+    // once too: a flower is a move and is worth watching arrive, and a note that danced would
+    // make the board unreadable while they worked (PLAY-5).
     if (event.seat === mine || event.kind !== 'claim' || event.seq <= caughtUpTo) {
       atOnce.push(event);
       continue;

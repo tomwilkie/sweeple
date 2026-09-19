@@ -102,7 +102,8 @@ Three habits to keep:
   it in an effect; external sources (the wall clock, `prefers-color-scheme`, an animation in
   flight) come through `useSyncExternalStore`. The react-hooks lint rules are on, and they say so.
 - **Tiles carry `data-` attributes** for state (`data-kind`, `data-mark`, `data-owner`,
-  `data-done`, `data-flash`, `data-hint`, `data-bloom`). CSS module class names are hashed, so
+  `data-done`, `data-flash`, `data-hint`, `data-theirs`, `data-bloom`). CSS module class names are
+  hashed, so
   e2e tests need something stable to hold.
 - **The relay knows no solution.** A claim is a square index; the client checks a flower before
   it claims it and checks every claim it receives against its own board. Nothing that needs the

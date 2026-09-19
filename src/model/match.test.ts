@@ -15,8 +15,11 @@ let next = 0;
 function claim(seat: Seat, square: number, seq = next++): Event {
   return { seq, seat, at: 0, kind: 'claim', square };
 }
-function mistake(seat: Seat, seq = next++): Event {
-  return { seq, seat, at: 0, kind: 'mistake' };
+function mistake(seat: Seat, square?: number, seq = next++): Event {
+  return { seq, seat, at: 0, kind: 'mistake', ...(square === undefined ? {} : { square }) };
+}
+function cross(seat: Seat, squares: number[], on = true, seq = next++): Event {
+  return { seq, seat, at: 0, kind: 'cross', squares, on };
 }
 
 function log(...events: Event[]): Event[] {
@@ -116,6 +119,77 @@ describe('the match fold (PLAY-4)', () => {
     const events = log(claim(0, 6), claim(1, 9), claim(0, 15));
 
     expect(foldMatch(puzzle, [...events].reverse(), 0)).toEqual(foldMatch(puzzle, events, 0));
+  });
+});
+
+describe('the other player’s notes (PLAY-5)', () => {
+  it('keeps their crosses, by square', () => {
+    next = 0;
+    const reading = foldMatch(puzzle, [cross(1, [1, 2]), cross(1, [3])], 0);
+
+    expect(reading.theirMarks).toEqual({ 1: 'cross', 2: 'cross', 3: 'cross' });
+  });
+
+  it('keeps none of your own, which are already on your board', () => {
+    next = 0;
+    expect(foldMatch(puzzle, [cross(0, [1, 2])], 0).theirMarks).toEqual({});
+  });
+
+  it('takes a cross of theirs back when they clear the square', () => {
+    next = 0;
+    const reading = foldMatch(puzzle, [cross(1, [1, 2]), cross(1, [1], false)], 0);
+
+    expect(reading.theirMarks).toEqual({ 2: 'cross' });
+  });
+
+  it('marks the square a mistake of theirs was made on', () => {
+    next = 0;
+    const reading = foldMatch(puzzle, [mistake(1, 1)], 0);
+
+    expect(reading.theirMarks).toEqual({ 1: 'mistake' });
+    expect(reading.mistakes.them).toBe(1);
+  });
+
+  it('keeps a mistake of theirs under a cross laid over it', () => {
+    next = 0;
+    const reading = foldMatch(puzzle, [mistake(1, 1), cross(1, [1])], 0);
+
+    expect(reading.theirMarks).toEqual({ 1: 'mistake' });
+  });
+
+  it('marks nothing for a mistake from a relay that predates the square', () => {
+    next = 0;
+    const reading = foldMatch(puzzle, [mistake(1)], 0);
+
+    expect(reading.theirMarks).toEqual({});
+    expect(reading.mistakes.them).toBe(1);
+  });
+
+  it('marks no clue tile, whatever a client names', () => {
+    next = 0;
+    expect(foldMatch(puzzle, [cross(1, [5]), mistake(1, 1)], 0).theirMarks).toEqual({
+      1: 'mistake',
+    });
+  });
+
+  it('reads their notes the other way round from the other seat', () => {
+    next = 0;
+    const events = [cross(0, [1]), cross(1, [2])];
+
+    expect(foldMatch(puzzle, events, 0).theirMarks).toEqual({ 2: 'cross' });
+    expect(foldMatch(puzzle, events, 1).theirMarks).toEqual({ 1: 'cross' });
+  });
+
+  it('advances the sequence past an event kind it has never heard of (ARCH-5)', () => {
+    // A relay deployed ahead of this client sends something new. Read as a claim it would
+    // plant a flower nobody claimed; ignored, the fold carries on to the events after it.
+    next = 0;
+    const later = { seq: next++, seat: 1, at: 0, kind: 'semaphore' } as unknown as Event;
+    const reading = foldMatch(puzzle, [later, claim(0, 6)], 0);
+
+    expect(reading.owners).toEqual({ 6: 'you' });
+    expect(reading.seq).toBe(2);
+    expect(reading.gap).toBe(false);
   });
 });
 

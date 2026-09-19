@@ -115,6 +115,48 @@ test.describe('two players on one board', () => {
     await second.close();
   });
 
+  test('shows their crosses and their mistakes on your board, in their own marks (PLAY-5)', async ({
+    browser,
+  }) => {
+    const room = nextRoom();
+    const first = await browser.newContext();
+    const second = await browser.newContext();
+    const one = await seat(first, 'easy-1', room);
+    const two = await seat(second, 'easy-1', room);
+
+    await countedIn(one);
+    await countedIn(two);
+
+    const [note, mine, wrong] = one.empties();
+
+    // A cross of theirs arrives as their mark, not as one of yours: the square is still blank
+    // on your board, so it is still yours to settle.
+    await one.crossWithKeys(note!);
+    await expect(two.tile(note!)).toHaveAttribute('data-theirs', 'cross');
+    await expect(two.tile(note!)).toHaveAttribute('data-mark', 'none');
+    // And it is not on the screen that made it, where it is an ordinary cross.
+    await expect(one.tile(note!)).toHaveAttribute('data-mark', 'cross');
+    await expect(one.page.locator('#board [data-theirs]')).toHaveCount(0);
+
+    // Taken back on their board, it goes from yours.
+    await one.crossWithKeys(note!);
+    await expect(two.page.locator(`#board [data-index="${note!}"][data-theirs]`)).toHaveCount(0);
+
+    // Your own mark sits on top of theirs rather than under it.
+    await two.crossWithKeys(mine!);
+    await one.crossWithKeys(mine!);
+    await expect(two.tile(mine!)).toHaveAttribute('data-mark', 'cross');
+    await expect(two.page.locator(`#board [data-index="${mine!}"][data-theirs]`)).toHaveCount(0);
+
+    // A wrong flower of theirs leaves the square marked as the mistake it was.
+    await one.plantWithKeys(wrong!);
+    await expect(two.tile(wrong!)).toHaveAttribute('data-theirs', 'mistake');
+    await expect(two.page.locator('#status [data-you="false"]')).toHaveAttribute('data-lives', '2');
+
+    await first.close();
+    await second.close();
+  });
+
   test('takes the board off both screens for a pause, with only the pauser’s Resume live (PLAY-9)', async ({
     browser,
   }) => {

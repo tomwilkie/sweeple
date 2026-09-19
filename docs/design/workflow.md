@@ -173,21 +173,22 @@ runs `npm test`, and the thresholds in `vite.config.ts` are what fails it.
 measured figures rounded down to whole percent — overall, and a floor of their own for
 `src/model/**`, because the model is the game and it is plain TypeScript with no excuse for a
 gap. They are raised when the real number rises, and never lowered to turn a red build green: a
-threshold lowered is the gate taken off. Measured on 2026-09-18, the day the solo game first
-played through:
+threshold lowered is the gate taken off. Measured on 2026-09-19, with the other player's working
+on the board:
 
 |                | Statements | Branches | Functions | Lines  |
 | -------------- | ---------- | -------- | --------- | ------ |
-| Measured       | 96.1%      | 92.6%    | 97.35%    | 97.54% |
-| Threshold      | 96%        | 92%      | 97%       | 97%    |
-| `src/model/**` | 97.98%     | 94.29%   | 100%      | 100%   |
-| Its threshold  | 97%        | 94%      | 100%      | 100%   |
+| Measured       | 96.28%     | 93.1%    | 97.42%    | 97.65% |
+| Threshold      | 96%        | 93%      | 97%       | 97%    |
+| `src/model/**` | 98.25%     | 95.33%   | 100%      | 100%   |
+| Its threshold  | 98%        | 95%      | 100%      | 100%   |
 
 The gate was checked by raising one threshold above the measured figure and watching the run go
 red, because a gate nobody has seen fail is a gate nobody knows is wired. The statements
 threshold went from 95% to 96% when the relay landed, which is the ratchet doing its job: the
 branches figure fell under its gate first, and the answer was four more tests of the socket
-rather than a lower number.
+rather than a lower number. Three more went up when the other player's crosses and mistakes
+landed (PLAY-5), the model's branches and statements among them.
 
 **What is not measured, and why.** The type-only module, the test fixtures and the one line that
 mounts the app are excluded because there is nothing there to run. The whole of `src/view/**` is
@@ -234,6 +235,16 @@ gives you. A preview therefore plays against the **production** relay, which is 
 room is a board code and a room code, so a preview and production only meet if two people pick
 the same pair — and the relay deploys from `main` only, since deploying one per branch would hand
 two players a different room each.
+
+**A preview cannot show a message the deployed relay has never heard of.** ARCH-5 asks that a
+client which meets an older counterpart stays playable, and it holds both ways round — but
+playable is not the same as complete. A pull request that adds a client message is previewed
+against the relay on `main`, which drops it: the branch that added the `cross` message could be
+played on its preview and the other player's crosses never appeared, because the production relay
+refused a message it did not know. Read a preview of such a branch for everything else, and take
+the browser suite's match project — which brings up the branch's own relay beside the site — as
+the word on the new message. Say so in the pull request, so a reviewer who tries the preview
+knows what they are looking at.
 
 **A pull request that introduces a Durable Object cannot upload a version at all.** Migrations
 are applied by `wrangler deploy` and refused by `wrangler versions upload` until the migration has

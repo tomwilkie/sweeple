@@ -70,8 +70,10 @@ other player joins, so neither of you gets a head start. When they do, both scre
 seconds down first, and the board opens at zero.
 
 Whoever plants a flower first takes it, and it blooms on the other player's board in their colour,
-so you see it land rather than find it there. Crosses stay on your own board: they are your notes,
-and only flowers cross the wire. Each of you has three lives. The bar above the board is split
+so you see it land rather than find it there. You see the rest of their working too: their crosses
+show on your board in their grey, and a square they planted a wrong flower on stays marked in red.
+Their marks sit beside yours and never over them — anywhere you have made a mark of your own, your
+mark is what you see. Each of you has three lives. The bar above the board is split
 between you, with a tile each for the flowers planted and the lives left, and the round runs until
 the last flower is planted. Most flowers wins, and the hard squares at the end belong to whoever
 can find them.

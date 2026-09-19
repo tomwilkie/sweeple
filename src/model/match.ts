@@ -8,11 +8,13 @@
  */
 import { isCleared } from './verdict.ts';
 import { LIVES, type Event, type Seat } from './wire.ts';
-import { MAX_LIVES, type Owner, type Puzzle } from './types.ts';
+import { MAX_LIVES, type Owner, type Puzzle, type TheirMark } from './types.ts';
 
 /** What the log comes to, read against this client's own board. */
 export interface MatchReading {
   readonly owners: Readonly<Record<number, Owner>>;
+  /** The other player's crosses and the squares their mistakes were made on (PLAY-5). */
+  readonly theirMarks: Readonly<Record<number, TheirMark>>;
   readonly mistakes: Readonly<Record<Owner, number>>;
   /** The next sequence number expected. The caller asks again from here after a gap. */
   readonly seq: number;
@@ -35,7 +37,10 @@ function ownerOf(seat: Seat, mine: Seat): Owner {
 export function foldMatch(puzzle: Puzzle, events: readonly Event[], mine: Seat): MatchReading {
   const byNumber = [...events].sort((a, b) => a.seq - b.seq);
   const owners: Record<number, Owner> = {};
+  const theirMarks: Record<number, TheirMark> = {};
   const mistakes: Record<Owner, number> = { you: 0, them: 0 };
+
+  const isSquare = (square: number): boolean => puzzle.cells[square]?.kind === 'square';
 
   let seq = 0;
   let gap = false;
@@ -50,18 +55,44 @@ export function foldMatch(puzzle: Puzzle, events: readonly Event[], mine: Seat):
     seq = event.seq + 1;
     const owner = ownerOf(event.seat, mine);
 
-    if (event.kind === 'mistake') {
-      mistakes[owner] += 1;
-      continue;
-    }
+    // Switched on rather than fallen through, so an event kind a later relay adds advances
+    // the sequence and is otherwise ignored, instead of being read as a claim (ARCH-5).
+    switch (event.kind) {
+      case 'mistake':
+        mistakes[owner] += 1;
+        // Where a mistake of theirs was made is a mark on your board too (PLAY-5); a relay
+        // that predates the field sends none, and then there is nothing to draw.
+        if (owner === 'them' && event.square !== undefined && isSquare(event.square)) {
+          theirMarks[event.square] = 'mistake';
+        }
+        continue;
 
-    // **A claim the solution says is not a flower still advances the sequence and plants
-    // nothing**, because refusing to would wedge the fold on one bad event for ever — and
-    // because that is the whole of what a lying client can do (ARCH-4): its claim reaches the
-    // log, and this screen checks it against the board and draws nothing.
-    if (!puzzle.solution[event.square]) continue;
-    if (puzzle.cells[event.square]?.kind !== 'square') continue;
-    owners[event.square] ??= owner;
+      case 'cross':
+        // Their notes, not yours: your own crosses are already on your board, and the relay
+        // hands your event back like any other.
+        if (owner !== 'them') continue;
+        for (const square of event.squares) {
+          if (!isSquare(square)) continue;
+          // A mistake of theirs outlives a cross laid over it, since the two say different
+          // things about the same square and the mistake is the one that cost a life.
+          if (event.on) theirMarks[square] ??= 'cross';
+          else delete theirMarks[square];
+        }
+        continue;
+
+      case 'claim':
+        // **A claim the solution says is not a flower still advances the sequence and plants
+        // nothing**, because refusing to would wedge the fold on one bad event for ever — and
+        // because that is the whole of what a lying client can do (ARCH-4): its claim reaches
+        // the log, and this screen checks it against the board and draws nothing.
+        if (!puzzle.solution[event.square]) continue;
+        if (!isSquare(event.square)) continue;
+        owners[event.square] ??= owner;
+        continue;
+
+      default:
+        continue;
+    }
   }
 
   // **The third mistake ends the match in the fold, not in the relay.** Both screens read it
@@ -71,6 +102,7 @@ export function foldMatch(puzzle: Puzzle, events: readonly Event[], mine: Seat):
 
   return {
     owners,
+    theirMarks,
     mistakes,
     seq,
     gap,

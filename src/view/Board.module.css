@@ -126,6 +126,34 @@
   stroke-linecap: round;
 }
 
+/* Their working, on a square you have not marked yourself (PLAY-5). It is drawn lighter and
+   smaller than a cross of your own, so a glance at the board reads your notes first and
+   theirs as something happening beside them. */
+.tile[data-theirs] .mark {
+  width: 44%;
+  height: 44%;
+}
+
+.tile[data-theirs] .cross {
+  stroke: var(--theirs-deep);
+  stroke-width: 4;
+  /* Told apart twice over, as their flowers are, for a photograph or a colourblind viewer. */
+  stroke-dasharray: 9 7;
+  opacity: 0.75;
+}
+
+/* A wrong flower of theirs. Red is the game's one word for a mistake, and it stays on the
+   square for the rest of the board. */
+.tile[data-theirs='mistake'] .cross {
+  stroke: var(--wrong);
+  stroke-dasharray: none;
+  opacity: 0.9;
+}
+
+.tile[data-theirs='mistake'] {
+  background: var(--wrong-wash);
+}
+
 /* On a phone the board's own padding and gaps are what a tile has to be carved out of, after
    the gutters UX-5 asks for have taken 44px either side. They come down so the tile does not.
    The figures are under _Layout_ in docs/design/interface.md. */

@@ -14,8 +14,11 @@ let next = 0;
 function claim(seat: Seat, square: number, seq = next++): Event {
   return { seq, seat, at: 0, kind: 'claim', square };
 }
-function mistake(seat: Seat, seq = next++): Event {
-  return { seq, seat, at: 0, kind: 'mistake' };
+function mistake(seat: Seat, square: number, seq = next++): Event {
+  return { seq, seat, at: 0, kind: 'mistake', square };
+}
+function cross(seat: Seat, squares: number[], seq = next++): Event {
+  return { seq, seat, at: 0, kind: 'cross', squares, on: true };
 }
 // The sequence numbers are the point of half these tests, so the counter is reset before each
 // one rather than by a helper that might be called after the events are built.
@@ -40,8 +43,15 @@ describe('offering the log (UX-6)', () => {
     expect(blooms.queued).toEqual([]);
   });
 
-  it('lands a mistake at once, since it has no square to bloom on', () => {
-    const { blooms, atOnce } = offer(NO_BLOOMS, [mistake(1)], 0, -1);
+  it('lands a mistake at once, rather than blooming the square it names', () => {
+    const { blooms, atOnce } = offer(NO_BLOOMS, [mistake(1, 3)], 0, -1);
+
+    expect(blooms.queued).toEqual([]);
+    expect(atOnce).toHaveLength(1);
+  });
+
+  it('lands their crosses at once: a note that danced would make the board unreadable', () => {
+    const { blooms, atOnce } = offer(NO_BLOOMS, [cross(1, [1, 2, 3])], 0, -1);
 
     expect(blooms.queued).toEqual([]);
     expect(atOnce).toHaveLength(1);

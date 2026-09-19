@@ -129,6 +129,26 @@ test.describe('playing a board', () => {
     await expect(page.getByRole('menuitem', { name: /Rematch/ })).toBeVisible();
   });
 
+  test('sends the room on the link when a match is started (UX-3)', async ({ page, context }) => {
+    // The bug this covers: _Start a match_ hangs a room on a fresh board and shares the link
+    // in the same gesture, and the link it sent was read off the render before the room
+    // existed — so the invite opened a board on your own and the other player never arrived.
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await BoardPage.open(page, EASY);
+
+    await page.getByRole('button', { name: 'Share' }).click();
+    await page.getByRole('menuitem', { name: /Start a match/ }).click();
+
+    await expect(page.locator('#waiting')).toBeVisible();
+    const fragment = (await page.evaluate(() => window.location.hash)).replace(/^#/, '');
+    expect(fragment).toMatch(/^[a-z]+-[0-9a-z]+\/[0-9a-z]+$/);
+
+    const sent = await page.evaluate(() => navigator.clipboard.readText());
+    expect(sent).toContain(`#${fragment}`);
+    // The waiting screen offers the same link, and it is the one the address bar holds.
+    await expect(page.locator('#invite')).toContainText(fragment.split('/')[1]!);
+  });
+
   test('a rematch is not offered while the board is still being played (UX-17)', async ({
     page,
   }) => {

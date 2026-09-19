@@ -14,10 +14,16 @@ import { Status } from './Status.tsx';
 import { Waiting } from './Waiting.tsx';
 import { SENT, SHARE_LABELS, TAGLINE } from './messages.ts';
 import { formatCode, parseCode } from '../model/code.ts';
-import { COUNTDOWN_MS, canStepBack as canStep, clueIsDone, countdownLeft } from '../model/game.ts';
+import {
+  COUNTDOWN_MS,
+  canStepBack as canStep,
+  clueIsDone,
+  countdownLeft,
+  crossesAround,
+} from '../model/game.ts';
 import { hintView } from '../model/hint.ts';
 import { progressOf, standing } from '../model/progress.ts';
-import { isOver, verdictOf } from '../model/verdict.ts';
+import { isOpen, isOver, verdictOf } from '../model/verdict.ts';
 import type { LevelId } from '../model/types.ts';
 import { useBoardInput } from '../controller/useBoardInput.ts';
 import { useDevMenu } from '../controller/useDevMenu.ts';
@@ -97,21 +103,39 @@ export function App() {
 
   const applyEvent = useCallback(
     (event: Event) => {
-      if (event.kind === 'mistake') {
-        dispatch({
-          type: 'mistake',
-          by: event.seat === (match?.me ?? 0) ? 'you' : 'them',
-          now: Date.now(),
-        });
-        return;
+      const mine = event.seat === (match?.me ?? 0);
+
+      switch (event.kind) {
+        case 'mistake':
+          dispatch({
+            type: 'mistake',
+            by: mine ? 'you' : 'them',
+            now: Date.now(),
+            ...(event.square === undefined ? {} : { square: event.square }),
+          });
+          return;
+
+        case 'cross':
+          // Only theirs: your own crosses went on the board when you made them, and the relay
+          // hands your event back like any other (PLAY-5).
+          if (mine) return;
+          dispatch({ type: 'theirMarks', squares: event.squares, mark: event.on ? 'cross' : null });
+          return;
+
+        case 'claim':
+          dispatch({
+            type: 'claimed',
+            index: event.square,
+            by: mine ? 'you' : 'them',
+            now: Date.now(),
+            contested: claimed.current.has(event.square) && !mine,
+          });
+          return;
+
+        default:
+          // An event kind a later relay adds is ignored rather than guessed at (ARCH-5).
+          return;
       }
-      dispatch({
-        type: 'claimed',
-        index: event.square,
-        by: event.seat === (match?.me ?? 0) ? 'you' : 'them',
-        now: Date.now(),
-        contested: claimed.current.has(event.square) && event.seat !== (match?.me ?? 0),
-      });
     },
     [dispatch, match?.me],
   );
@@ -137,25 +161,55 @@ export function App() {
     matchRef.current = match;
   }, [match]);
 
+  // Crosses are the other player's to see as well as yours, so every gesture that lays one
+  // down or takes one back says so on the wire (PLAY-5). Only what actually changed is sent:
+  // a stroke over squares already crossed is no news.
+  const crossed = useCallback((squares: readonly number[], on: boolean) => {
+    if (squares.length === 0) return;
+    matchRef.current?.send({ type: 'cross', squares: [...squares], on });
+  }, []);
+
+  // A faded clue is a button: it crosses every blank square around it (PLAY-13). Both a tap
+  // and a plant land on one, so the fill is one callback rather than two that can drift — the
+  // squares are read before the dispatch and sent after it, so what lands on the other board
+  // is exactly what landed on this one.
+  const fillAround = useCallback(
+    (index: number) => {
+      if (puzzle === null || state === null) return;
+      if (!isOpen(puzzle, state) || !clueIsDone(puzzle, state.marks, index)) return;
+
+      const around = crossesAround(puzzle, state.marks, index);
+      dispatch({ type: 'fillAround', index });
+      crossed(around, true);
+    },
+    [crossed, dispatch, puzzle, state],
+  );
+
   const tap = useCallback(
     (index: number) => {
       if (puzzle === null || state === null) return;
       if (puzzle.cells[index]?.kind === 'clue') {
-        // A faded clue is a button: it crosses every blank square around it (PLAY-13).
-        if (clueIsDone(puzzle, state.marks, index)) dispatch({ type: 'fillAround', index });
+        fillAround(index);
         return;
       }
-      if (state.marks[index] === 'cross') dispatch({ type: 'clear', index });
-      else dispatch({ type: 'cross', index });
+      if (verdictOf(puzzle, state, index) === 'refused') return;
+
+      if (state.marks[index] === 'cross') {
+        dispatch({ type: 'clear', index });
+        crossed([index], false);
+      } else if (state.marks[index] === 'unknown') {
+        dispatch({ type: 'cross', index });
+        crossed([index], true);
+      }
     },
-    [dispatch, puzzle, state],
+    [crossed, fillAround, dispatch, puzzle, state],
   );
 
   const plant = useCallback(
     (index: number) => {
       if (puzzle === null || state === null) return;
       if (puzzle.cells[index]?.kind === 'clue') {
-        if (clueIsDone(puzzle, state.marks, index)) dispatch({ type: 'fillAround', index });
+        fillAround(index);
         return;
       }
 
@@ -176,21 +230,25 @@ export function App() {
       }
 
       dispatch({ type: 'plant', index, now: Date.now(), relayed: true });
-      if (verdict === 'wrong') matchRef.current.send({ type: 'mistake' });
+      if (verdict === 'wrong') matchRef.current.send({ type: 'mistake', square: index });
     },
-    [dispatch, puzzle, state],
+    [fillAround, dispatch, puzzle, state],
   );
 
   const paint = useCallback(
-    (index: number) => {
+    (run: readonly number[]) => {
       if (puzzle === null || state === null) return;
       // A drag never paints over a flower and never uncrosses: it is for clearing a run of
       // empties in one stroke (UX-2).
-      if (puzzle.cells[index]?.kind !== 'square') return;
-      if (state.marks[index] !== 'unknown') return;
-      dispatch({ type: 'cross', index });
+      const fresh = run.filter(
+        (index) => puzzle.cells[index]?.kind === 'square' && state.marks[index] === 'unknown',
+      );
+      if (fresh.length === 0) return;
+
+      for (const index of fresh) dispatch({ type: 'cross', index });
+      crossed(fresh, true);
     },
-    [dispatch, puzzle, state],
+    [crossed, dispatch, puzzle, state],
   );
 
   const handlers = useMemo(() => ({ tap, plant, paint }), [tap, plant, paint]);
@@ -299,16 +357,24 @@ export function App() {
           ? 'Connecting…'
           : 'Disconnected. Trying again.';
 
-  const link = `${window.location.origin}${window.location.pathname}#${code}`;
   const labels = hasShareSheet() ? SHARE_LABELS.sheet : SHARE_LABELS.clipboard;
 
-  const onShare = useCallback(() => {
-    void sendLink(link, 'Sweeple').then((sent) => {
-      const said = SENT[sent];
-      if (said !== null) toast.say(said);
-      if (sent === 'failed') setHelpOpen(true);
-    });
-  }, [link, toast]);
+  // The link is named rather than read off the render, because _Start a match_ mints a room
+  // and sends the invite in one gesture: the fragment it wants was written a moment ago and
+  // this render is still looking at the one before it (UX-3).
+  const share = useCallback(
+    (url: string) => {
+      void sendLink(url, 'Sweeple').then((sent) => {
+        const said = SENT[sent];
+        if (said !== null) toast.say(said);
+        if (sent === 'failed') setHelpOpen(true);
+      });
+    },
+    [toast],
+  );
+
+  const roomLink = room.link;
+  const onShare = useCallback(() => share(roomLink), [share, roomLink]);
 
   const shareItems = useMemo<ShareItem[]>(() => {
     const items: ShareItem[] = [];
@@ -358,13 +424,13 @@ export function App() {
         second: 'a new board, hidden until you both have it',
         onSelect: () => {
           const started = room.startMatch(loaded.code.level);
-          if (started !== null) onShare();
+          if (started !== null) share(room.linkFor(started));
         },
       });
     }
 
     return items;
-  }, [finished, loaded, inMatch, labels, onShare, game, match, room]);
+  }, [finished, loaded, inMatch, labels, onShare, share, game, match, room]);
 
   const onNewGrid = useCallback((level: LevelId) => void game.newGrid(level), [game]);
   const onOpenCode = useCallback((text: string) => game.openCode(text), [game]);
@@ -435,6 +501,7 @@ export function App() {
               hint={hint}
               cursor={cursor}
               cleared={progress?.how === 'cleared'}
+              theirMarks={state.theirMarks}
               bloom={bloomState.playing?.kind === 'claim' ? bloomState.playing.square : null}
               handlers={input}
             />

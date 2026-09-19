@@ -136,6 +136,27 @@ test.describe('the layout', () => {
     expect(390 - (box.x + box.width)).toBeGreaterThanOrEqual(44);
   });
 
+  test('fits all eight columns inside the board, at every phone width (UX-20)', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === 'desktop', 'the widths are phone widths');
+
+    for (const width of [360, 390, 393, 412, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const board = await BoardPage.open(page, 'medium-ya');
+      const box = (await page.locator('#board').boundingBox())!;
+
+      // The board's own box can sit exactly where it should while its tracks overflow it,
+      // which is what an `auto` track minimum does and what the outer measurements miss.
+      const first = (await board.tile(0).boundingBox())!;
+      const last = (await board.tile(7).boundingBox())!;
+
+      expect(first.x).toBeGreaterThanOrEqual(box.x);
+      expect(last.x + last.width).toBeLessThanOrEqual(box.x + box.width);
+      expect(last.x + last.width).toBeLessThanOrEqual(width);
+    }
+  });
+
   test('never scrolls sideways at phone width', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await BoardPage.open(page, 'medium-ya');

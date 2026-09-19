@@ -135,7 +135,10 @@ export function Board({
       aria-label="The board"
       data-size={puzzle.size}
       data-cleared={String(cleared)}
-      style={{ gridTemplateColumns: `repeat(${puzzle.size}, 1fr)` }}
+      // `minmax(0, 1fr)` rather than `1fr`: a bare `1fr` is `minmax(auto, 1fr)`, and that
+      // `auto` lets a tile's own content set a floor under its track. Eight tracks that each
+      // refuse to go below their content are eight tracks wider than the board holding them.
+      style={{ gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))` }}
       {...handlers}
     >
       {puzzle.cells.map((cell, index) => {

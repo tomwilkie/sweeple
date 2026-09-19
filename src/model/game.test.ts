@@ -6,6 +6,7 @@ import {
   clueIsDone,
   counting,
   countdownLeft,
+  crossesAround,
   elapsedSeconds,
   gameReducer,
   historyReducer,
@@ -252,6 +253,92 @@ describe('a claim the relay confirmed', () => {
 
     expect(after.marks[3]).toBe('unknown');
     expect(after.owners[3]).toBeUndefined();
+  });
+});
+
+describe('the other player’s notes (PLAY-5)', () => {
+  const theirs = (squares: number[], mark: 'cross' | 'mistake' | null = 'cross'): Action => ({
+    type: 'theirMarks',
+    squares,
+    mark,
+  });
+
+  it('keeps their crosses beside your own marks rather than on top of them', () => {
+    const { puzzle, state } = start();
+    const after = play(puzzle, state, cross(1), theirs([1, 2]));
+
+    expect(after.marks[1]).toBe('cross');
+    expect(after.marks[2]).toBe('unknown');
+    expect(after.theirMarks).toEqual({ 1: 'cross', 2: 'cross' });
+  });
+
+  it('takes one back when they clear the square', () => {
+    const { puzzle, state } = start();
+    const after = play(puzzle, state, theirs([1, 2]), theirs([1], null));
+
+    expect(after.theirMarks).toEqual({ 2: 'cross' });
+  });
+
+  it('marks no clue tile, whatever a client names', () => {
+    const { puzzle, state } = start();
+
+    expect(play(puzzle, state, theirs([0, 5])).theirMarks).toEqual({});
+  });
+
+  it('hands back the very same state when nothing changed, so it is not a render', () => {
+    const { puzzle, state } = start();
+    const after = play(puzzle, state, theirs([1]));
+
+    expect(gameReducer(puzzle, after, theirs([1]))).toBe(after);
+    expect(gameReducer(puzzle, state, theirs([1], null))).toBe(state);
+  });
+
+  it('marks the square a mistake of theirs was made on, and keeps it under a later cross', () => {
+    const { puzzle, state } = start();
+    const after = play(puzzle, state, { type: 'mistake', by: 'them', now: 0, square: 1 });
+
+    expect(after.theirMarks).toEqual({ 1: 'mistake' });
+    expect(after.mistakes.them).toBe(1);
+    expect(gameReducer(puzzle, after, theirs([1])).theirMarks).toEqual({ 1: 'mistake' });
+  });
+
+  it('marks nothing for a mistake of yours: your own cross is already on the square', () => {
+    const { puzzle, state } = start();
+    const after = play(puzzle, state, { type: 'mistake', by: 'you', now: 0, square: 1 });
+
+    expect(after.theirMarks).toEqual({});
+  });
+
+  it('marks nothing for a mistake from a relay that predates the square (ARCH-5)', () => {
+    const { puzzle, state } = start();
+    const after = play(puzzle, state, { type: 'mistake', by: 'them', now: 0 });
+
+    expect(after.theirMarks).toEqual({});
+    expect(after.mistakes.them).toBe(1);
+  });
+});
+
+describe('the squares a faded clue would cross', () => {
+  it('names exactly what the fill applies, so both boards get the same crosses', () => {
+    const { puzzle, state } = start();
+    const after = play(puzzle, state, plant(6), plant(9));
+
+    expect([...crossesAround(puzzle, after.marks, 5)].sort((a, b) => a - b)).toEqual([
+      1, 2, 4, 8, 10,
+    ]);
+    const filled = play(puzzle, after, { type: 'fillAround', index: 5 });
+    const crossedNow = filled.marks
+      .map((mark, index) => (mark === 'cross' ? index : -1))
+      .filter((index) => index >= 0);
+
+    expect(crossedNow).toEqual([1, 2, 4, 8, 10]);
+  });
+
+  it('names none that already carry a mark', () => {
+    const { puzzle, state } = start();
+    const after = play(puzzle, state, plant(6), plant(9), cross(1));
+
+    expect([...crossesAround(puzzle, after.marks, 5)].sort((a, b) => a - b)).toEqual([2, 4, 8, 10]);
   });
 });
 

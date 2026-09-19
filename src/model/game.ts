@@ -13,7 +13,7 @@ import { hintSettled } from './hint.ts';
 import { deduce } from './solver.ts';
 import { DIFFICULTIES } from './difficulties.ts';
 import { costsALife, isOpen, isOver, verdictOf } from './verdict.ts';
-import type { GameState, Mark, Owner, Puzzle } from './types.ts';
+import type { GameState, Mark, Owner, Puzzle, TheirMark } from './types.ts';
 
 /** How many states back the developer menu can step. */
 export const HISTORY_LIMIT = 20;
@@ -37,8 +37,16 @@ export type Action =
   | { type: 'fillAround'; index: number }
   /** A flower the relay confirmed, with its owner. `contested` means you tried it too. */
   | { type: 'claimed'; index: number; by: Owner; now: number; contested: boolean }
-  /** A mistake from the relay's log, which is where a match's lives are counted from. */
-  | { type: 'mistake'; by: Owner; now: number }
+  /**
+   * A mistake from the relay's log, which is where a match's lives are counted from. `square`
+   * is where it was tried, and a relay that predates that field sends none (PLAY-5).
+   */
+  | { type: 'mistake'; by: Owner; now: number; square?: number }
+  /**
+   * The other player's crosses, from the relay's log: put down, or taken back where `mark` is
+   * null (PLAY-5). Never the player's own — those are already on the board.
+   */
+  | { type: 'theirMarks'; squares: readonly number[]; mark: TheirMark | null }
   /** The hint button, or the button that closes one. */
   | { type: 'hint'; press: 'hint' | 'got-it' }
   /** Giving up: the board ends and every flower is shown (PLAY-15, PLAY-6). */
@@ -56,6 +64,7 @@ export function newGame(puzzle: Puzzle): GameState {
   return {
     marks: puzzle.cells.map(() => 'unknown' as Mark),
     owners: {},
+    theirMarks: {},
     mistakes: { you: 0, them: 0 },
     hintsUsed: 0,
     hint: null,
@@ -112,6 +121,21 @@ export function clueIsDone(puzzle: Puzzle, marks: readonly Mark[], index: number
   return around.filter((square) => marks[square] === 'flower').length === cell.value;
 }
 
+/**
+ * The squares a faded clue's tap would cross: the blank ones around it (PLAY-13). The reducer
+ * applies these and the match path sends them, off this one function so that what lands on
+ * your board and what lands on theirs cannot come apart.
+ */
+export function crossesAround(
+  puzzle: Puzzle,
+  marks: readonly Mark[],
+  index: number,
+): readonly number[] {
+  return (neighbours(puzzle.size)[index] ?? []).filter(
+    (square) => puzzle.cells[square]!.kind === 'square' && marks[square] === 'unknown',
+  );
+}
+
 // --- The reducer --------------------------------------------------------------------------
 
 function withMarks(state: GameState, marks: Mark[]): GameState {
@@ -119,6 +143,41 @@ function withMarks(state: GameState, marks: Mark[]): GameState {
   // wanted. One press is one hint however many stages are read (PLAY-11).
   const hint = state.hint && hintSettled(state.hint, marks) ? null : state.hint;
   return { ...state, marks, hint };
+}
+
+/**
+ * Their notes, with a run of squares set or cleared. Clue tiles are dropped rather than
+ * trusted: the squares come off the wire, and a client that named one would otherwise put a
+ * cross on a tile that can hold none.
+ *
+ * It hands back the very same record when nothing changed, so a cross of theirs on a square
+ * they have already crossed is not a render.
+ */
+function theirs(
+  puzzle: Puzzle,
+  marks: Readonly<Record<number, TheirMark>>,
+  squares: readonly number[],
+  mark: TheirMark | null,
+): Readonly<Record<number, TheirMark>> {
+  const next = { ...marks };
+  let changed = false;
+
+  for (const square of squares) {
+    if (puzzle.cells[square]?.kind !== 'square') continue;
+    if (mark === null) {
+      if (!(square in next)) continue;
+      delete next[square];
+    } else {
+      if (next[square] === mark) continue;
+      // A mistake of theirs outlives a cross laid over it, since the two say different things
+      // about the same square and the mistake is the one that cost a life.
+      if (mark === 'cross' && next[square] === 'mistake') continue;
+      next[square] = mark;
+    }
+    changed = true;
+  }
+
+  return changed ? next : marks;
 }
 
 /** A board that has ended stops its clock where it stood: that is the time it took. */
@@ -188,10 +247,8 @@ export function gameReducer(puzzle: Puzzle, state: GameState, action: Action): G
       if (!clueIsDone(puzzle, state.marks, action.index)) return state;
 
       const marks = [...state.marks];
-      for (const square of neighbours(puzzle.size)[action.index] ?? []) {
-        if (puzzle.cells[square]!.kind === 'square' && marks[square] === 'unknown') {
-          marks[square] = 'cross';
-        }
+      for (const square of crossesAround(puzzle, state.marks, action.index)) {
+        marks[square] = 'cross';
       }
       return withMarks(state, marks);
     }
@@ -220,12 +277,29 @@ export function gameReducer(puzzle: Puzzle, state: GameState, action: Action): G
       );
     }
 
-    case 'mistake':
+    case 'mistake': {
+      // Their wrong flower leaves its square marked on your board too (PLAY-5). Yours is
+      // already a cross of your own, so only theirs is noted here.
+      const theirMarks =
+        action.by === 'them' && action.square !== undefined
+          ? theirs(puzzle, state.theirMarks, [action.square], 'mistake')
+          : state.theirMarks;
+
       return end(
         puzzle,
-        { ...state, mistakes: { ...state.mistakes, [action.by]: state.mistakes[action.by] + 1 } },
+        {
+          ...state,
+          theirMarks,
+          mistakes: { ...state.mistakes, [action.by]: state.mistakes[action.by] + 1 },
+        },
         action.now,
       );
+    }
+
+    case 'theirMarks': {
+      const theirMarks = theirs(puzzle, state.theirMarks, action.squares, action.mark);
+      return theirMarks === state.theirMarks ? state : { ...state, theirMarks };
+    }
 
     case 'hint': {
       if (action.press === 'got-it') return { ...state, hint: null };

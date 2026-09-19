@@ -27,8 +27,12 @@ export interface BoardHandlers {
   readonly tap: (index: number) => void;
   /** The second tap of a double-tap, inside the window and on the same square. */
   readonly plant: (index: number) => void;
-  /** One square of a paint-drag. */
-  readonly paint: (index: number) => void;
+  /**
+   * The run of squares a paint-drag has just covered. It is a run rather than a square
+   * because the caller has one thing to say about the whole of it: in a match the crosses a
+   * stroke lays down travel as one message (PLAY-5).
+   */
+  readonly paint: (run: readonly number[]) => void;
 }
 
 /** The square a pointer event landed on, read off the tile's own `data-index`. */
@@ -114,7 +118,7 @@ export function useBoardInput(handlers: BoardHandlers, size: number): BoardInput
       // The gap between two pointer events is walked square by square, so a fast drag
       // collects every square on the way rather than dropping the ones it jumped.
       const run = current.painted === null ? [index] : paintPath(current.painted, index, size);
-      for (const square of run) handlers.paint(square);
+      handlers.paint(run);
       current.painted = index;
     },
     [handlers, size],

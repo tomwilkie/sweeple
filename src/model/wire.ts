@@ -31,8 +31,18 @@ export type Seat = 0 | 1;
 export type ClientMessage =
   /** A square this client has checked is a flower. The relay never learns that it is one. */
   | { readonly type: 'claim'; readonly square: number }
-  /** A wrong flower. Where it was does not travel: that is the guesser's own note. */
-  | { readonly type: 'mistake' }
+  /**
+   * A wrong flower, and the square it was tried on (PLAY-5). The square is optional **to the
+   * relay, not to this client**: a client deployed before the field names none, and refusing
+   * its mistake would cost it a life it had already spent (ARCH-5).
+   */
+  | { readonly type: 'mistake'; readonly square?: number }
+  /**
+   * Crosses put down, or taken back where `on` is false. A stroke and a faded clue's fill
+   * arrive as one message rather than one a square, which is what keeps a drag across a board
+   * to a single event in the log (PLAY-5).
+   */
+  | { readonly type: 'cross'; readonly squares: readonly number[]; readonly on: boolean }
   | { readonly type: 'pause' }
   | { readonly type: 'resume' }
   | { readonly type: 'concede' }
@@ -50,7 +60,25 @@ export type Event =
       readonly kind: 'claim';
       readonly square: number;
     }
-  | { readonly seq: number; readonly seat: Seat; readonly at: number; readonly kind: 'mistake' };
+  | {
+      readonly seq: number;
+      readonly seat: Seat;
+      readonly at: number;
+      readonly kind: 'mistake';
+      /**
+       * Optional to a reader, not to a writer: a relay deployed before this field carried
+       * none, and a match in flight across that deploy has to stay playable (ARCH-5).
+       */
+      readonly square?: number;
+    }
+  | {
+      readonly seq: number;
+      readonly seat: Seat;
+      readonly at: number;
+      readonly kind: 'cross';
+      readonly squares: readonly number[];
+      readonly on: boolean;
+    };
 
 /** A pause carries how long it has run, never a moment: three clocks are involved. */
 export interface Pause {
@@ -100,6 +128,23 @@ export function isSquare(value: unknown): value is number {
 }
 
 /**
+ * The most squares one cross message may name. A board is 64 squares at its biggest, so a
+ * stroke can legitimately name every one of them and nothing honest needs more; the bound is
+ * here so a hostile client cannot post a megabyte of indices into the log.
+ */
+export const MAX_CROSS_SQUARES = 64;
+
+/** Whether a cross message's squares are a list of square indices, and not too long a one. */
+export function areSquares(value: unknown): value is readonly number[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.length <= MAX_CROSS_SQUARES &&
+    value.every(isSquare)
+  );
+}
+
+/**
  * Whether a parsed message is one the relay knows. It knows every client message the relay
  * answers, so the relay never takes a message and says nothing.
  */
@@ -110,6 +155,9 @@ export function isClientMessage(value: unknown): value is ClientMessage {
     case 'claim':
       return isSquare(value['square']);
     case 'mistake':
+      return value['square'] === undefined || isSquare(value['square']);
+    case 'cross':
+      return areSquares(value['squares']) && typeof value['on'] === 'boolean';
     case 'pause':
     case 'resume':
     case 'concede':

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   LIVES,
+  MAX_CROSS_SQUARES,
+  areSquares,
   isClientMessage,
   isGridCode,
   isSquare,
@@ -15,7 +17,9 @@ describe('isClientMessage', () => {
   it('takes every message the relay answers', () => {
     for (const message of [
       { type: 'claim', square: 0 },
-      { type: 'mistake' },
+      { type: 'mistake', square: 0 },
+      { type: 'cross', squares: [0], on: true },
+      { type: 'cross', squares: [3, 4, 5], on: false },
       { type: 'pause' },
       { type: 'resume' },
       { type: 'concede' },
@@ -39,6 +43,29 @@ describe('isClientMessage', () => {
     for (const square of [-1, 64, 1.5, '3', null, undefined, NaN, Infinity]) {
       expect(isClientMessage({ type: 'claim', square })).toBe(false);
     }
+  });
+
+  it('takes a mistake from a client that predates the square it was made on (ARCH-5)', () => {
+    // Refusing it would cost that client a life it had already spent.
+    expect(isClientMessage({ type: 'mistake' })).toBe(true);
+  });
+
+  it('refuses a mistake whose square is not one', () => {
+    expect(isClientMessage({ type: 'mistake', square: 64 })).toBe(false);
+    expect(isClientMessage({ type: 'mistake', square: 'here' })).toBe(false);
+  });
+
+  it('refuses a cross that names no squares, or squares that are not ones', () => {
+    for (const squares of [[], [64], [-1], [1.5], ['3'], 7, null, undefined]) {
+      expect(isClientMessage({ type: 'cross', squares, on: true }), JSON.stringify(squares)).toBe(
+        false,
+      );
+    }
+  });
+
+  it('refuses a cross that does not say whether it goes on or comes off', () => {
+    expect(isClientMessage({ type: 'cross', squares: [0] })).toBe(false);
+    expect(isClientMessage({ type: 'cross', squares: [0], on: 'yes' })).toBe(false);
   });
 
   it('refuses a rematch whose code is not shaped like one', () => {
@@ -77,6 +104,16 @@ describe('isSquare', () => {
   it('refuses anything off it', () => {
     expect(isSquare(64)).toBe(false);
     expect(isSquare(-1)).toBe(false);
+  });
+});
+
+describe('areSquares', () => {
+  it('takes a stroke that names every square of the biggest board', () => {
+    expect(areSquares(Array.from({ length: MAX_CROSS_SQUARES }, (_, square) => square))).toBe(true);
+  });
+
+  it('refuses a list longer than a board has squares, so the log cannot be flooded', () => {
+    expect(areSquares(Array.from({ length: MAX_CROSS_SQUARES + 1 }, () => 0))).toBe(false);
   });
 });
 

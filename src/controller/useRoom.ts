@@ -29,6 +29,12 @@ export interface Room {
   readonly moveTo: (code: BoardCode) => void;
   /** The link that shares this board, with the room on it when there is one. */
   readonly link: string;
+  /**
+   * The link to a fragment named outright, for the gesture that mints one and sends it in the
+   * same breath. `link` is a render behind such a gesture — the fragment it reads has only
+   * just been written — so _Start a match_ shares what `startMatch` handed back (UX-3).
+   */
+  readonly linkFor: (fragment: string) => string;
 }
 
 export function useRoom(code: BoardCode | null, newGrid: (level: LevelId) => string | null): Room {
@@ -61,10 +67,14 @@ export function useRoom(code: BoardCode | null, newGrid: (level: LevelId) => str
     [room, setHash],
   );
 
-  const link = `${window.location.origin}${window.location.pathname}#${hash}`;
+  const linkFor = useCallback(
+    (fragment: string) => `${window.location.origin}${window.location.pathname}#${fragment}`,
+    [],
+  );
+  const link = linkFor(hash);
 
   return useMemo(
-    () => ({ room, startMatch, leaveMatch, moveTo, link }),
-    [room, startMatch, leaveMatch, moveTo, link],
+    () => ({ room, startMatch, leaveMatch, moveTo, link, linkFor }),
+    [room, startMatch, leaveMatch, moveTo, link, linkFor],
   );
 }

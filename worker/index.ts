@@ -8,8 +8,9 @@
  *
  * **It never learns the solution** (ARCH-4). A claim is a square index; the relay appends it
  * if the square is unclaimed, and the receiving screen checks it against its own board before
- * drawing anything. Nothing that needs the solver comes anywhere near this file: the only
- * thing it imports is `wire.ts`, which imports nothing itself.
+ * drawing anything. A cross and a mistake name squares too, and the relay knows no more about
+ * those than that they were named. Nothing that needs the solver comes anywhere near this
+ * file: the only thing it imports is `wire.ts`, which imports nothing itself.
  */
 import {
   DEFAULT_PAUSE_GRACE_MS,
@@ -185,7 +186,10 @@ export class Room implements DurableObject {
   }
 
   async #append(
-    event: { seat: Seat; kind: 'claim'; square: number } | { seat: Seat; kind: 'mistake' },
+    event:
+      | { seat: Seat; kind: 'claim'; square: number }
+      | { seat: Seat; kind: 'mistake'; square?: number }
+      | { seat: Seat; kind: 'cross'; squares: readonly number[]; on: boolean },
   ): Promise<Event> {
     const stamped: Event = { ...event, seq: this.#room.next, at: Date.now() };
     this.#room.next += 1;
@@ -229,7 +233,27 @@ export class Room implements DurableObject {
         if (this.#room.pausedBy !== null) return;
         this.#broadcast({
           type: 'events',
-          events: [await this.#append({ seat, kind: 'mistake' })],
+          events: [
+            await this.#append({
+              seat,
+              kind: 'mistake',
+              // Passed on only where it was given: a client that predates the field names no
+              // square, and its mistake is a mistake all the same (ARCH-5).
+              ...(message.square === undefined ? {} : { square: message.square }),
+            }),
+          ],
+        });
+        return;
+      case 'cross':
+        // A cross is a note rather than a move, so nobody contests one either; it is refused
+        // only where a claim is, and for the same two reasons (PLAY-5).
+        if (this.#room.pausedBy !== null) return;
+        if (this.#anyoneOut()) return;
+        this.#broadcast({
+          type: 'events',
+          events: [
+            await this.#append({ seat, kind: 'cross', squares: message.squares, on: message.on }),
+          ],
         });
         return;
       case 'pause':

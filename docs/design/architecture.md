@@ -147,7 +147,8 @@ Three habits, kept from Squiggle GB because each was learned there the hard way:
 - **Tiles carry `data-` attributes for their state**: `data-kind` (`clue` or `square`),
   `data-value` on a clue, `data-done` on a faded one, `data-mark` (`none`, `cross` or `flower`),
   `data-owner` (`you` or `them`), `data-flash` (`wrong` or `settled`), `data-hint` (`clue`,
-  `target` or `pivot`) and `data-bloom` while their flower is landing. CSS module class names are
+  `target` or `pivot`), `data-theirs` (`cross` or `mistake`) where the other player has marked a
+  square you have not (PLAY-5), and `data-bloom` while their flower is landing. CSS module class names are
   hashed, so the browser specs need something stable to hold. The same reasoning puts
   `data-found` and `data-total` on the progress bar, `data-segment` and `data-flowers` on its
   segments, `data-flowers`, `data-lives` and `data-you` on the tiles under it, `data-status`,
@@ -309,12 +310,20 @@ on its own.
 
 `src/model/wire.ts` is what travels, and it **imports nothing**. That is the rule that keeps the
 relay small: it holds the claim, event, pause and concession shapes, the guards that check a
-message before it is believed, and the bounds. A client may say `claim`, `mistake`, `pause`,
-`resume`, `concede` or `rematch`; the relay answers with `welcome`, `events`, `players`, `pause`,
-`conceded` or `rematch`. A claim is the index of a square and nothing else; an event is a claim or
-a mistake, stamped by the relay with a gapless sequence number, the player and the relay's own
-time. Nothing of the solver goes in, so the deployed Worker stays a few kilobytes and knows no
-solution (ARCH-4).
+message before it is believed, and the bounds. A client may say `claim`, `mistake`, `cross`,
+`pause`, `resume`, `concede` or `rematch`; the relay answers with `welcome`, `events`, `players`,
+`pause`, `conceded` or `rematch`. A claim is the index of a square and nothing else; a mistake is
+the index of the square it was made on; a cross is a list of indices and whether they go on or
+come off, so a stroke across the board and a faded clue's fill are each one message rather than
+one a square (PLAY-5). An event is any of the three, stamped by the relay with a gapless sequence
+number, the player and the relay's own time. Nothing of the solver goes in, so the deployed Worker
+stays a few kilobytes and knows no solution (ARCH-4): every square a client names is a number the
+relay repeats, and what any of them means is the receiving screen's to work out against its own
+board.
+
+**A cross message names at most as many squares as the biggest board has**, which is the one
+bound in `wire.ts` that exists for a hostile client rather than for a correct one: a stroke may
+legitimately cover every square there is, and nothing honest needs more.
 
 `worker/index.ts` is the Durable Object, one per room, keyed by board code and room code. It
 appends a claim only if that square is unclaimed, and hands a losing claimer **the event that
@@ -322,7 +331,9 @@ beat them** — which is what tells their screen the square is gone _and whose i
 message, rather than a bare refusal. The loser hears that event twice, once in the broadcast and
 once as the answer to the claim they lost, because the relay cannot know which reached them
 first; both the fold and the bloom queue take events by sequence number, so the second copy
-settles nothing new. It appends a mistake unconditionally: nobody contests one.
+settles nothing new. It appends a mistake unconditionally: nobody contests one. A cross is
+appended unconditionally too, for the same reason, and is refused only where a claim is — through
+a pause, and once a player has spent their lives.
 
 **A room's blank state is a function, not a constant.** A shared object handed to every new room
 is one every new room then mutates, so the second room of a process opens holding the first
@@ -335,8 +346,11 @@ on. A player who drops keeps their seat: rejoining is not joining, which is how 
 a locked phone, and a reconnect closes the socket it replaces. A third player is turned away.
 
 `src/model/match.ts` is the fold over that log, and everything the game wants to know comes out
-of it: who owns which flower, how many lives each player has left, whether the board is cleared,
-and whether a player is out (PLAY-6). Three rules in it are worth naming. **A gap stops the fold**
+of it: who owns which flower, what the other player has crossed and where their mistakes went
+(PLAY-5), how many lives each player has left, whether the board is cleared, and whether a player
+is out (PLAY-6). It **switches on the event kind rather than falling through to a claim**, so an
+event kind a later relay adds advances the sequence and is otherwise ignored rather than being
+read as something it is not (ARCH-5). Three rules in it are worth naming. **A gap stops the fold**
 rather than being skipped: a hole would silently lose whoever owned the flowers inside it, so the
 caller sees the sequence fall short and asks again from there. **A claim the solution says is not
 a flower still advances the sequence and plants nothing**, because refusing to would wedge the

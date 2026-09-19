@@ -328,6 +328,14 @@ player has answered — and any other rejection falls through to the clipboard, 
 does: **Share this board** where there is a sheet and **Copy link** where there is not, two labels
 chosen from one table rather than two sets of copy that can drift apart.
 
+**The link is named by whoever sends it, not read off the render.** _Start a match_ mints a room,
+hangs it on a fresh board and shares the invite in one gesture, and the first version read the
+link out of the fragment the render was holding — which was still the board before the room
+existed. The invite went out pointing at a board on your own, the other player opened it, and no
+socket was ever opened at either end. `startMatch` hands back the fragment it wrote, and
+`useRoom.linkFor` turns that into the link that is sent; `room.link` is for everything that is
+already looking at the right fragment, the waiting screen included.
+
 The menu behind the button carries **Share this board** and **Start a match**, in a match **Share
 the invite** and **Leave the match**, and on a finished board **Rematch**, first (UX-9, UX-17).
 
@@ -394,6 +402,28 @@ The decisions in it, each Squiggle GB's:
 The queue and the choosing are `model/opponentBloom.ts`, a fold and a two-step state machine,
 and the clock that drives it is `controller/opponentBlooms.ts`, a plain class the screen takes
 through `useSyncExternalStore`.
+
+### Their working (PLAY-5)
+
+**Their crosses and their mistakes show on your board too**, in marks that are plainly not yours.
+A cross of theirs is drawn in their grey, smaller than one of your own and dashed the way their
+petals are, so the two are told apart twice over — by colour and by stroke — for a photograph or
+a colourblind viewer. The square a wrong flower of theirs went on is drawn the same size but in
+red on a red wash, which is the game's one word for a mistake (UX-18), and it stays there for the
+rest of the board.
+
+Three rules keep it out of your way:
+
+- **Their mark shows only where you have made none.** Your own cross, your own flower and a
+  hint's ghost all sit on top of it. Their working is beside yours, never over it.
+- **It is lighter than your own.** A glance at the board reads your notes first and theirs as
+  something happening next to them.
+- **It never blooms.** A flower of theirs is a move and lands with the animation under _Their
+  flower landing_; a cross of theirs is a note, and a note that danced would make the board
+  unreadable while they worked.
+
+Why a match shows any of this at all — and what it used to do instead — is under _The match_ in
+[gameplay.md](gameplay.md).
 
 ### The waiting screen (PLAY-8)
 

@@ -201,11 +201,57 @@ describe('claiming a square', () => {
     const one = await join(room, 'a');
     const two = await join(room, 'b');
 
-    one.send({ type: 'mistake' });
-    one.send({ type: 'mistake' });
+    one.send({ type: 'mistake', square: 2 });
+    one.send({ type: 'mistake', square: 3 });
 
     await expect.poll(() => two.events().length).toBe(2);
     expect(two.events().every((event) => event.kind === 'mistake' && event.seat === 0)).toBe(true);
+    // Where a mistake was made travels with it, so the other screen can mark the square
+    // (PLAY-5).
+    expect(two.events().map((event) => (event.kind === 'mistake' ? event.square : null))).toEqual([
+      2, 3,
+    ]);
+  });
+
+  it('appends a stroke of crosses as one event, and takes them back the same way', async () => {
+    const room = nextRoom();
+    const one = await join(room, 'a');
+    const two = await join(room, 'b');
+
+    one.send({ type: 'cross', squares: [1, 2, 3], on: true });
+    one.send({ type: 'cross', squares: [2], on: false });
+
+    await expect.poll(() => two.events().length).toBe(2);
+    expect(two.events()).toMatchObject([
+      { kind: 'cross', seat: 0, squares: [1, 2, 3], on: true },
+      { kind: 'cross', seat: 0, squares: [2], on: false },
+    ]);
+  });
+
+  it('appends a mistake from a client that names no square, and passes none on (ARCH-5)', async () => {
+    const room = nextRoom();
+    const one = await join(room, 'a');
+    const two = await join(room, 'b');
+
+    one.send({ type: 'mistake' });
+
+    await expect.poll(() => two.events().length).toBe(1);
+    expect(two.events()[0]).toMatchObject({ kind: 'mistake', seat: 0 });
+    expect(two.events()[0]).not.toHaveProperty('square');
+  });
+
+  it('refuses a cross once a player has spent their lives', async () => {
+    const room = nextRoom();
+    const one = await join(room, 'a');
+    await join(room, 'b');
+
+    for (let life = 0; life < 3; life += 1) one.send({ type: 'mistake', square: life });
+    await expect.poll(() => one.events().length).toBe(3);
+
+    one.send({ type: 'cross', squares: [7], on: true });
+    await new Promise((wake) => setTimeout(wake, 300));
+
+    expect(one.events().filter((event) => event.kind === 'cross')).toHaveLength(0);
   });
 
   it('refuses a claim once a player has spent their lives', async () => {
@@ -213,7 +259,7 @@ describe('claiming a square', () => {
     const one = await join(room, 'a');
     await join(room, 'b');
 
-    for (let life = 0; life < 3; life += 1) one.send({ type: 'mistake' });
+    for (let life = 0; life < 3; life += 1) one.send({ type: 'mistake', square: life });
     await expect.poll(() => one.events().length).toBe(3);
 
     one.send({ type: 'claim', square: 6 });
@@ -230,6 +276,8 @@ describe('claiming a square', () => {
     one.socket.send('not json at all');
     one.socket.send(JSON.stringify({ type: 'claim', square: 9999 }));
     one.socket.send(JSON.stringify({ type: 'drop-the-database' }));
+    one.socket.send(JSON.stringify({ type: 'cross', squares: [], on: true }));
+    one.socket.send(JSON.stringify({ type: 'cross', squares: [9999], on: true }));
     one.send({ type: 'claim', square: 6 });
 
     await expect.poll(() => one.events().length).toBe(1);

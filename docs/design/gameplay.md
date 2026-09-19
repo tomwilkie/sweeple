@@ -15,7 +15,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-2  | Four difficulties, each named for the hardest kind of reasoning the board forces, and every board dealt at a level really forces it                                                                 |
 | PLAY-3  | A wrong flower costs a life, and a board gives three; a cross costs nothing, ever                                                                                                                   |
 | PLAY-4  | Two players race one board live, each on their own device, the first to plant a flower taking it                                                                                                    |
-| PLAY-5  | Crosses are a player's own notes and never cross the wire; only flowers are shared                                                                                                                  |
+| PLAY-5  | In a match each player sees the other's working: their crosses, and the squares their wrong flowers went on, drawn as theirs and never over a mark of your own                                      |
 | PLAY-6  | A player who runs out of lives in a match loses it, and giving up in a match concedes it: play ends for both players and the win goes to the other one                                              |
 | PLAY-7  | A match scores one point a flower, runs until the last flower is planted, and goes to whoever planted more                                                                                          |
 | PLAY-8  | Starting a match deals a new board, hidden from both players until the second one joins, and counts both screens in before the board appears, at the start and after a pause                        |
@@ -53,7 +53,7 @@ A player makes two marks on a square:
 
 The board is finished when every flower is planted. Crosses are optional: a player who keeps them
 in their head can finish a board without one. That is what makes a cross a note and a flower a
-move, and it is the distinction the match is built on (PLAY-5).
+move: only a flower is checked, and only a flower can cost anything.
 
 **A wrong flower becomes a cross, which departs from the original.** Sunflowers leaves a wrong
 flower on the board drawn red until the player clears it, and its hint system opens with "fix that
@@ -218,23 +218,37 @@ re-derive than to write down. All of it is built to them.
   the board, the clues around it fade for both of you, and a player kept in the dark about it would
   go on deducing a square that was already settled. Both players scoring a contested flower would
   break the pairing.
-- **Crosses stay on the device that made them (PLAY-5).** A cross is a note, a flower is a
-  move, and only moves are shared. Sharing crosses would turn note-taking into a gift to the other
-  player — every empty square you mark is a deduction they no longer have to make — so the
-  player who kept the tidiest board would be handing the match away. It also keeps the wire to
-  flowers and lives, which is all the relay has to sequence. One consequence: their flower can land
-  on a square you had crossed. The flower wins, because it was checked and your note was not, and
-  the bloom on the square is what tells you the note was wrong.
+- **You see the other player's working (PLAY-5), and this reverses the rule the game shipped
+  with.** Crosses used to stay on the device that made them: a cross was a note, a flower was a
+  move, and only moves were shared. The argument was that sharing crosses turns note-taking into a
+  gift — every empty square you mark is a deduction the other player no longer has to make — so
+  the player who kept the tidiest board would be handing the match away. What that argument missed
+  is what a match is for. Two people on one board want to watch each other work, and a screen where
+  the other player is visible only three or four times a round, when a flower happens to land, is a
+  screen they are barely on. The information it hands over is real and it is the price: a careful
+  player's crosses are worth having, and a match is a little more co-operative than it was. That
+  is the trade, made deliberately. Their crosses are drawn as theirs and never over a mark of your
+  own, so their working sits beside yours rather than replacing the deduction you were about to
+  make.
+- **A flower of theirs can still land on a square you had crossed.** The flower wins, because it
+  was checked and your note was not, and the bloom on the square is what tells you the note was
+  wrong. The reverse happens too: a cross of theirs can sit on a square you go on to plant, and
+  yours covers it.
 - **A round runs until the last flower is planted**, which gives it two halves. The scramble for
   the openings and the basic moves is competitive; what is left after that is the hard remainder
   with the cheap squares stripped out, and each flower either of you plants unlocks more for both,
   so the end of a board is effectively co-operative. The cost, accepted: a big early lead settles
   the result while there is still board to clear.
-- **Lives are per player, and a mistake travels.** Each player has three, a wrong flower is an
-  event on the relay's log like a planted one, and both screens count both players' lives from
-  the log. What travels is that a mistake was made and by whom, not where: the square is the
-  guesser's own note (it is a cross on their board now), and telling the other player which
-  square is empty would hand them the deduction the mistake paid for.
+- **Lives are per player, and a mistake travels with the square it was made on (PLAY-5).** Each
+  player has three, a wrong flower is an event on the relay's log like a planted one, and both
+  screens count both players' lives from the log. Where it was travels too, and that is the second
+  half of the reversal this list opens with: the square was kept back on the same reasoning —
+  telling the other player which square is empty hands them the deduction the mistake paid for —
+  and it is given up for the same reason. A mistake is the most interesting thing that happens to
+  the other player in a round, and a life coming off a bar with nothing on the board to point at
+  is a statistic rather than a moment. The square is marked in red on your board and stays there
+  for the rest of it; a cross of theirs laid over it afterwards does not cover it, since the two
+  say different things about the same square.
 - **`flowers` is the union of both players' finds, with an `owners` map beside it.** This is
   the choice that keeps the blast radius small, and it is Squiggle GB's. Every selector the board
   is drawn from — which clues have faded, which squares are settled, whether the board is finished
@@ -242,11 +256,11 @@ re-derive than to write down. All of it is built to them.
   Ownership is a parallel map that only scoring and the status bar consult. A board on your own
   is then a match with one player who owns everything, rather than a second code path.
 - **Square indices cross the wire, not flowers.** Both sides hold the same board, so a claim is
-  the index of a square. The relay never learns the solution and never needs the solver
-  (ARCH-4); the rules stay in `src/model/`, where they are testable in milliseconds. A client
-  only ever claims a square it has checked is a flower, and the receiving screen checks every
-  claim against its own solution before believing it, so a client that lies moves nothing on
-  the other board.
+  the index of a square, a cross is a list of them, and a mistake is one. The relay never learns
+  the solution and never needs the solver (ARCH-4); the rules stay in `src/model/`, where they
+  are testable in milliseconds. A client only ever claims a square it has checked is a flower,
+  and the receiving screen checks every claim against its own solution before believing it, so a
+  client that lies moves nothing on the other board.
 - **The relay is a Durable Object**, one per room, over a WebSocket. First-planter scoring needs
   an authoritative order for the case where both players plant the same flower inside a round
   trip, and a Durable Object is exactly that: single-threaded, one room, one sequence. It also

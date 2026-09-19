@@ -24,6 +24,13 @@ export const TECHNIQUES: readonly Technique[] = ['basic', 'subset', 'overlap', '
 export type Mark = 'unknown' | 'cross' | 'flower';
 
 /**
+ * What the **other** player has said about a square in a match: a cross of theirs, or the
+ * square a wrong flower of theirs was planted on (PLAY-5). Their flowers are not here — those
+ * are real marks on the board, held in `marks` with an owner beside them.
+ */
+export type TheirMark = 'cross' | 'mistake';
+
+/**
  * A cell of a board: a fixed clue tile showing how many flowers stand in the eight cells
  * around it, or a square that holds a flower or nothing.
  *
@@ -106,6 +113,12 @@ export interface GameState {
   readonly marks: readonly Mark[];
   /** Whose each planted flower is, by square. A revealed board adds nothing here. */
   readonly owners: Readonly<Record<number, Owner>>;
+  /**
+   * The other player's notes, by square (PLAY-5). A square only ever shows one of these where
+   * you have made no mark of your own, so their working never paints over yours. Empty on a
+   * board played alone.
+   */
+  readonly theirMarks: Readonly<Record<number, TheirMark>>;
   /** Mistakes each player has made. Lives are `MAX_LIVES` less these (PLAY-3). */
   readonly mistakes: Readonly<Record<Owner, number>>;
   readonly hintsUsed: number;

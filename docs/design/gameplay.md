@@ -114,7 +114,10 @@ result of its author's tuning against real play rather than a guess made here:
 - **Zero clues** are free openings — a 0 settles every square around it at a glance — so the
   easier levels carry one or two and Expert carries none. Expert gets its openings another way:
   the generator plants a full ring of flowers around two corners and clues the corners, which are
-  instant basic moves without a 0 on the board.
+  instant basic moves without a 0 on the board. Minimising then takes a corner clue back off
+  wherever the board still comes out without it, so a finished Expert board carries nought, one
+  or two of them; the openings floor at acceptance is what guarantees the way in, and the corners
+  are what make a board with one likely enough to be worth dealing for.
 - **Spare clues kept** is how much redundancy survives the generator's minimising pass. Easy
   keeps about two thirds of the clues it could have removed, which is what makes an Easy board
   wide and forgiving; the other levels are stripped to the bone.
@@ -129,10 +132,22 @@ gutters _Layout_ in [interface.md](interface.md) asks for, and that is the floor
 target. The original ships 6×6 and 8×8 only, for what reads as the same reason. About 45% of the
 squares dealt hold a flower, before clues are laid over some of them.
 
-**The figures in this table are targets, not measurements.** They are the original's tuning,
-adopted here as the starting point. The build measures what each level dealt — flowers to find,
-clue count, how many candidates a seed takes and what a deal costs — and this table is corrected
-to what was measured, with the date, the first time those numbers exist.
+**The columns of this table are levers, and they are the original's tuning rather than anything
+measured here.** What a level deals with them set that way is measured, and this is what 60 boards
+a level came to on 2026-09-18:
+
+| Level  | Flowers to find | Clues | Candidates a seed took | Median deal | Slowest deal | Width |
+| ------ | --------------- | ----- | ---------------------- | ----------- | ------------ | ----- |
+| Easy   | 10.3            | 14.2  | 2.8                    | 1 ms        | 7 ms         | 2.86  |
+| Medium | 17.1            | 21.9  | 2.7                    | 5 ms        | 25 ms        | 1.81  |
+| Hard   | 18.6            | 20.8  | 12.9                   | 25 ms       | 168 ms       | 1.44  |
+| Expert | 21.1            | 21.4  | 24.3                   | 136 ms      | 982 ms       | 1.39  |
+
+Width is the average width the solver reports: how many basic moves stood available at each step.
+It falls from 2.86 to 1.39 across the four levels, which is the spare clues Easy keeps showing up
+as the thing they were kept for — an Easy board offers a player about two ways in at every step,
+and an Expert board offers one. Every seed of the 60 yielded a board at every level. What a deal
+costs, and what follows from it, is _Generation_ in [architecture.md](architecture.md).
 
 ## Lives (PLAY-3)
 

@@ -1,5 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BOARDS_KEPT, loadGame, restore, saveGame, snapshotOf, type Snapshot } from './storage.ts';
+import {
+  BOARDS_KEPT,
+  loadGame,
+  readLevel,
+  restore,
+  saveGame,
+  snapshotOf,
+  writeLevel,
+  type Snapshot,
+} from './storage.ts';
 import { elapsedSeconds, gameReducer, newGame } from '../model/game.ts';
 import { scenario } from '../model/testBoards.ts';
 
@@ -150,5 +159,48 @@ describe('a store that refuses', () => {
     store.setItem('sweeple:games', 'not json');
 
     expect(loadGame('easy-1', store)).toBeNull();
+  });
+});
+
+describe('the level to come back to (PLAY-18)', () => {
+  it('reads back the level last asked for', () => {
+    writeLevel('hard', store);
+
+    expect(readLevel(store)).toBe('hard');
+  });
+
+  it('reads as no preference until one has been asked for, so the caller starts at Easy', () => {
+    expect(readLevel(store)).toBeNull();
+  });
+
+  it('keeps the last of several, not the first', () => {
+    writeLevel('expert', store);
+    writeLevel('medium', store);
+
+    expect(readLevel(store)).toBe('medium');
+  });
+
+  it('reads a level this game does not have as no preference', () => {
+    store.setItem('sweeple:level', 'fiendish');
+
+    expect(readLevel(store)).toBeNull();
+  });
+
+  it('reads no store at all as no preference, for a page with none to offer', () => {
+    expect(readLevel(null)).toBeNull();
+    expect(() => writeLevel('hard', null)).not.toThrow();
+  });
+
+  it('survives a store that refuses, which costs the level and nothing else', () => {
+    expect(readLevel(refuses)).toBeNull();
+    expect(() => writeLevel('hard', refuses)).not.toThrow();
+  });
+
+  it('is kept apart from the saved boards, so neither clears the other', () => {
+    writeLevel('expert', store);
+    saveGame('easy-1', snapshotOf(newGame(puzzle), 0), store);
+
+    expect(readLevel(store)).toBe('expert');
+    expect(loadGame('easy-1', store)).not.toBeNull();
   });
 });

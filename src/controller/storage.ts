@@ -6,10 +6,14 @@
  * A snapshot is only ever written against the board it was built from. `useGame` holds the
  * two together in one reducer value for that reason (PLAY-12).
  */
-import type { GameState, Mark, Owner } from '../model/types.ts';
+import { LEVELS } from '../model/difficulties.ts';
+import type { GameState, LevelId, Mark, Owner } from '../model/types.ts';
 
 const KEY = 'sweeple:games';
 const KEEP = 12;
+
+/** The level last asked for, in a slot of its own beside the saved boards (PLAY-18). */
+const LEVEL_KEY = 'sweeple:level';
 
 /** What is kept of a board between visits. The clock travels as elapsed rather than as a moment. */
 export interface Snapshot {
@@ -103,3 +107,31 @@ export function saveGame(code: string, snapshot: Snapshot, store: Storage): void
 
 /** How many boards are kept, for the test that holds the pruning to its number. */
 export const BOARDS_KEPT = KEEP;
+
+/**
+ * The level to deal at when the address bar names no board (PLAY-18), or null when nothing
+ * has been asked for yet or what is stored is not a level this game has.
+ *
+ * Anything unreadable reads as null rather than as a level: a slot somebody else wrote, a
+ * level that has since been renamed and a blocked store all mean the same thing here, which
+ * is that the player has expressed no preference and Easy is the place to start.
+ */
+export function readLevel(store: Storage | null): LevelId | null {
+  if (store === null) return null;
+  try {
+    const stored = store.getItem(LEVEL_KEY);
+    return LEVELS.includes(stored as LevelId) ? (stored as LevelId) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remembers a level the player asked for. Only `useGame` calls this, and only on a gesture. */
+export function writeLevel(level: LevelId, store: Storage | null): void {
+  if (store === null) return;
+  try {
+    store.setItem(LEVEL_KEY, level);
+  } catch {
+    // A full or blocked store costs the player the level next visit and nothing else.
+  }
+}

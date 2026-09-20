@@ -23,7 +23,7 @@ import {
 import { mulberry32, type Rng } from '../model/rng.ts';
 import type { LevelId, Puzzle } from '../model/types.ts';
 import { useHash } from './useHash.ts';
-import { loadGame, restore, saveGame, snapshotOf } from './storage.ts';
+import { loadGame, readLevel, restore, saveGame, snapshotOf, writeLevel } from './storage.ts';
 
 /** How many fresh seeds to try before giving up on a level, which no level has yet needed. */
 const SEEDS_TRIED = 40;
@@ -164,7 +164,9 @@ export function useGame(store: Storage | null): Game {
   useEffect(() => {
     if (!dealing) return;
 
-    const asked = wanted?.code ?? { level: 'easy' as LevelId, seed: mintSeed() };
+    // No board in the address bar means a fresh one at the level last asked for, and Easy
+    // until one has been (PLAY-18).
+    const asked = wanted?.code ?? { level: readLevel(store) ?? 'easy', seed: mintSeed() };
     // A macrotask, so the browser paints the dealing state before a deal that can take the
     // best part of a second at Expert (see _Generation_ in architecture.md).
     const timer = setTimeout(() => {
@@ -180,19 +182,33 @@ export function useGame(store: Storage | null): Game {
   const newGrid = useCallback(
     (level: LevelId): string | null => {
       const code = deal(level, mintSeed(), store);
-      if (code !== null) setHash(room === null ? code : `${code}/${room}`);
+      if (code === null) return null;
+
+      // Asking for a board at a level is the gesture that sets the level to come back to
+      // (PLAY-18). A board arrived at by a link is not: it is somebody else's choice, and it
+      // leaves the player's own alone.
+      writeLevel(level, store);
+      setHash(room === null ? code : `${code}/${room}`);
       return code;
     },
     [deal, setHash, store, room],
   );
 
-  const mintCode = useCallback((level: LevelId): string | null => {
-    for (let tried = 0; tried < SEEDS_TRIED; tried += 1) {
-      const seed = mintSeed();
-      if (generate(level, seed) !== null) return formatCode({ level, seed });
-    }
-    return null;
-  }, []);
+  const mintCode = useCallback(
+    (level: LevelId): string | null => {
+      for (let tried = 0; tried < SEEDS_TRIED; tried += 1) {
+        const seed = mintSeed();
+        if (generate(level, seed) !== null) {
+          // A rematch is asked for by the player who presses it, so it counts as a choice
+          // (PLAY-18). The screen carried along by the relay never comes down this path.
+          writeLevel(level, store);
+          return formatCode({ level, seed });
+        }
+      }
+      return null;
+    },
+    [store],
+  );
 
   const openCode = useCallback(
     (text: string): boolean => {

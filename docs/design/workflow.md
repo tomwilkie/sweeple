@@ -131,7 +131,8 @@ keyboard (UX-16), a wrong flower costing a life and becoming a cross with the re
 amber one on a settled square (UX-18), a faded clue filling its blanks, a hint in both stages with
 its highlights on the board and gone afterwards (UX-15), the theme toggle, sharing, reload,
 starting a new board (PLAY-12), finishing one, giving one up, pausing one on your own and taking it
-up where it stopped after a resume and after a reload (PLAY-17), the gutters (UX-5, skipped on
+up where it stopped after a resume and after a reload (PLAY-17), the level a bare visit is dealt
+at (PLAY-18), the gutters (UX-5, skipped on
 desktop, the one skip in the suite), no horizontal overflow at 390px, the chrome row and the menus
 at both widths (UX-13), the font sweep (UX-14), and the two links out of the page (UX-10). The
 page object waits for the board code it asked for rather than for any board, so a spec cannot

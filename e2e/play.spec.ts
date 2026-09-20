@@ -281,3 +281,46 @@ test.describe('pausing on your own (PLAY-17)', () => {
     expect(await clockReads(page)).toBe(frozen);
   });
 });
+
+test.describe('the level a fresh board is dealt at (PLAY-18)', () => {
+  /** Waits until the address bar names a board at a level, and answers with its code. */
+  async function dealtLevel(page: Page): Promise<string> {
+    await expect(page.locator('#board')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toMatch(/^#[a-z]+-/);
+    const hash = await page.evaluate(() => window.location.hash);
+    return hash.replace(/^#/, '').split('-')[0]!;
+  }
+
+  test('comes back at the level last asked for, not at Easy', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    await page.getByRole('button', { name: 'New game' }).click();
+    await page.getByRole('menuitemradio', { name: /Hard/ }).click();
+    expect(await dealtLevel(page)).toBe('hard');
+
+    // A visit with nothing on the end of the address, which is what a bookmark or the bare
+    // domain is.
+    await page.goto('/');
+
+    expect(await dealtLevel(page)).toBe('hard');
+  });
+
+  test('is Easy for a player who has asked for nothing yet', async ({ page }) => {
+    await page.goto('/');
+
+    expect(await dealtLevel(page)).toBe('easy');
+  });
+
+  test('is not moved by a board arrived at from somebody else’s link', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+    await page.getByRole('button', { name: 'New game' }).click();
+    await page.getByRole('menuitemradio', { name: /Medium/ }).click();
+    expect(await dealtLevel(page)).toBe('medium');
+
+    // Opening a link is not choosing a level: it is playing the board somebody sent.
+    await BoardPage.open(page, EASY);
+    await page.goto('/');
+
+    expect(await dealtLevel(page)).toBe('medium');
+  });
+});

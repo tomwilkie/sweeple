@@ -214,8 +214,14 @@ export function useGame(store: Storage | null): Game {
   const state = loaded?.history.present;
   useEffect(() => {
     if (loaded === null || store === null || state === undefined) return;
+    // A pause counts as having touched the board: it is the one thing worth keeping about a
+    // board nobody has marked yet, and losing it on a reload would hand back a board the
+    // player had put away (PLAY-17).
     const touched =
-      state.marks.some((mark) => mark !== 'unknown') || state.gaveUp || state.hintsUsed > 0;
+      state.marks.some((mark) => mark !== 'unknown') ||
+      state.gaveUp ||
+      state.hintsUsed > 0 ||
+      state.pausedBy !== null;
     if (!touched) return;
 
     saveGame(formatCode(loaded.code), snapshotOf(state, Date.now()), store);

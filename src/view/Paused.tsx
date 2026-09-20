@@ -2,19 +2,22 @@ import styles from './Match.module.css';
 
 export interface PausedProps {
   readonly byYou: boolean;
+  /** Whether there is another player, which is the whole of what the panel says differently. */
+  readonly inMatch: boolean;
   readonly canResume: boolean;
   readonly onResume: () => void;
 }
 
 /**
  * A panel of the board's own height stands where the board was, so the page does not jump
- * when the board goes and comes back (PLAY-9).
+ * when the board goes and comes back (PLAY-9, PLAY-17).
  *
  * The hiding is real: the board is not rendered at all while a pause is on, so there are no
  * clues in the page for the player who paused to read out of devtools while the other one is
- * away from the screen.
+ * away from the screen. On your own the same panel stands there, since a board left on the
+ * screen is a board still being read.
  */
-export function Paused({ byYou, canResume, onResume }: PausedProps) {
+export function Paused({ byYou, inMatch, canResume, onResume }: PausedProps) {
   return (
     <section
       className={styles.panel}
@@ -24,7 +27,11 @@ export function Paused({ byYou, canResume, onResume }: PausedProps) {
     >
       <h2 className={styles.head}>Paused</h2>
       <p className={styles.line}>
-        {byYou ? 'You paused the match.' : 'The other player paused the match.'}
+        {!inMatch
+          ? 'You paused the board.'
+          : byYou
+            ? 'You paused the match.'
+            : 'The other player paused the match.'}
       </p>
       <div className={styles.row}>
         <button

@@ -3,13 +3,16 @@
   gap: 8px;
 }
 
+/* Three buttons on your own and two in a match, so the row wraps rather than squeezing: below
+   about 300px the last one takes a line of its own. */
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .action {
-  flex: 1;
+  flex: 1 1 96px;
   padding: 11px 14px;
   background: var(--tile);
   border: 1px solid var(--edge-strong);

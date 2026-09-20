@@ -584,6 +584,33 @@ describe('a pause (PLAY-9)', () => {
 
     expect(play(puzzle, lifted, cross(3)).marks[3]).toBe('cross');
   });
+
+  it('stops the clock on your own where it stood, and gives it back on a resume (PLAY-17)', () => {
+    const { puzzle, state } = start();
+    // On your own the press and the pause are the same moment, so no duration travels: the
+    // pause is the reducer's, and the clock effect follows it rather than the relay.
+    const paused = play(
+      puzzle,
+      state,
+      { type: 'clock', running: true, now: 0 },
+      { type: 'pause', by: 'you', forMs: 0, now: 4_000 },
+      { type: 'clock', running: false, now: 4_000 },
+    );
+
+    expect(paused.pausedBy).toBe('you');
+    expect(elapsedSeconds(paused, 300_000)).toBe(4);
+
+    const lifted = play(
+      puzzle,
+      paused,
+      { type: 'resume', now: 300_000 },
+      { type: 'clock', running: true, now: 300_000 },
+    );
+
+    expect(lifted.pausedBy).toBeNull();
+    // Four seconds played before the pause, one after it, and none of the five minutes away.
+    expect(elapsedSeconds(lifted, 301_000)).toBe(5);
+  });
 });
 
 describe('a hint (PLAY-11)', () => {

@@ -87,15 +87,19 @@ export function App() {
   const pause = match?.pause ?? null;
   const finishedByRelay = (match?.conceded ?? null) !== null;
 
+  // On your own there is no relay to settle a pause, so the reducer holds it and the screen
+  // reads it back off the game state rather than keeping a flag beside it (PLAY-17).
+  const soloPaused = !inMatch && state !== null && state.pausedBy !== null;
+
   // The count is read off the wall clock five times a second, so a number turns within a
   // fifth of a second of its beat (PLAY-8).
   const fifths = useWallFifths();
   const counting = state === null ? 0 : countdownLeft(state, fifths * 200);
 
-  // While a match is waiting, paused or counting, the board is not rendered at all: the
+  // While a game is waiting, paused or counting, the board is not rendered at all: the
   // hiding is real, not a curtain, so there are no clues in the page to read out of devtools
-  // (PLAY-8, PLAY-9).
-  const boardHidden = waiting || pause !== null || counting > 0;
+  // (PLAY-8, PLAY-9, PLAY-17).
+  const boardHidden = waiting || pause !== null || soloPaused || counting > 0;
 
   // The other player's flowers land through a clock of their own, read as an external source
   // rather than copied into state (UX-6).
@@ -447,7 +451,7 @@ export function App() {
           />
         )}
 
-        <div className={styles.play} data-paused={String(pause !== null)}>
+        <div className={styles.play} data-paused={String(pause !== null || soloPaused)}>
           {puzzle === null || state === null ? (
             <p className={styles.dealing} id="dealing">
               {game.dealing ? 'Dealing a board…' : 'No board.'}
@@ -463,8 +467,16 @@ export function App() {
           ) : pause !== null && match !== null ? (
             <Paused
               byYou={pause.by === match.me}
+              inMatch
               canResume={pause.by === match.me || pause.forMs >= pause.graceMs}
               onResume={() => match.send({ type: 'resume' })}
+            />
+          ) : soloPaused ? (
+            <Paused
+              byYou
+              inMatch={false}
+              canResume
+              onResume={() => dispatch({ type: 'resume', now: Date.now() })}
             />
           ) : counting > 0 ? (
             <Countdown left={counting} />
@@ -485,24 +497,33 @@ export function App() {
 
         {puzzle === null || state === null || waiting || counting > 0 ? null : (
           <Actions
-            first={
+            hint={
+              inMatch
+                ? null
+                : {
+                    onPress: () => dispatch({ type: 'hint', press: 'hint' }),
+                    disabled: finished || soloPaused,
+                  }
+            }
+            pause={
               inMatch
                 ? {
-                    label: 'Pause',
+                    // In a match the relay settles it, and the screen applies what it is told.
                     onPress: () => match?.send({ type: 'pause' }),
                     disabled: finished || pause !== null,
                   }
                 : {
-                    label: 'Hint',
-                    onPress: () => dispatch({ type: 'hint', press: 'hint' }),
-                    disabled: finished,
+                    // On your own there is nothing to settle, so the reducer takes it directly.
+                    onPress: () =>
+                      dispatch({ type: 'pause', by: 'you', forMs: 0, now: Date.now() }),
+                    disabled: finished || soloPaused,
                   }
             }
             giveUp={{
               label: armed ? 'Concede the match?' : 'Give up',
               onPress: onGiveUp,
               armed,
-              disabled: finished,
+              disabled: finished || soloPaused,
             }}
             verdict={
               state.verdict !== null && verdictOf(puzzle, state, state.verdict.index) !== null

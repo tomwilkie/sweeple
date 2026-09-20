@@ -54,6 +54,10 @@ to look at, then the squares they settle and why — so you can try to see it be
 A board finished with no hints and no mistakes says **Perfect**. **Give up** ends the board and
 shows you where every flower was.
 
+Somebody at the door? **Pause** stops the clock and takes the board off the screen until you press
+**Resume**, which hands it straight back with everything where you left it. A board put away
+paused is still paused when you come back to it.
+
 Boards are seeded. Press **Share** to send a link that rebuilds that exact board — through your
 device's share sheet if it has one, and to the clipboard if it does not — and paste a bare code
 into the box in _How to play_ if you are handed one on its own. A board that is over has no link

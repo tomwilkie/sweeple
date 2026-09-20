@@ -310,13 +310,19 @@ each segment `data-segment` and `data-flowers`, and each tile `data-flowers`, `d
 
 ## The actions under the board
 
-One row: **Hint** on your own and **Pause** in a match, never both, with **Give up** beside
-whichever it is. A hint is not offered in a match (PLAY-11) and a pause is not offered on your
-own (PLAY-9), so the row is always two buttons, and the readout — the one line that says what the
+One row: **Pause** and **Give up** in a match, with **Hint** ahead of them on your own. A pause is
+offered in both games (PLAY-9, PLAY-17) and a hint only outside a match (PLAY-11), so the row is
+three buttons on your own and two in a match, and the readout — the one line that says what the
 last plant came to — sits under it. Give up arms itself in a match and says **Concede the match?**
-until it is pressed again or the moment passes (PLAY-6). The two buttons share a width and a
-height (UX-22): the row stretches them to the taller of the pair, so the longer armed label
-carries both rather than leaving one standing over the other.
+until it is pressed again or the moment passes (PLAY-6). The buttons share a width and a
+height (UX-22): the row stretches them all to the tallest, so the longer armed label carries the
+rest rather than leaving one standing over the others.
+
+The row wraps rather than squeezing: each button asks for 96px and grows to fill the row, so below
+about 300px the last of the three takes a line of its own instead of breaking its label. Hint and
+Give up are both disabled while a pause is on, because there is nothing to hint at and nothing to
+give up on a board that is off the screen; in a match the same is true of Give up, which cannot
+arm itself while a pause, a count or a finished board is on the screen (PLAY-6).
 
 ## A hint on the screen (UX-15)
 
@@ -481,12 +487,16 @@ turns within a fifth of a second of its beat. Both keyframes end on the element 
 draws it, so with motion off the numeral is full size and full opacity, changing once a second.
 The element is `#countdown` and carries `data-count`.
 
-### The paused board (PLAY-9)
+### The paused board (PLAY-9, PLAY-17)
 
 A panel of the board's own height stands where the board was — **Paused**, who paused it, and
 **Resume** lit for the pauser and, after the grace, for both — so the page does not jump when the
 board goes and comes back. The play area carries `data-paused`, and the panel `data-paused-by` and
 `data-can-resume`, since a paused board has no tiles to hold on to.
+
+The same panel stands on a board paused on your own. It says you paused the board rather than the
+match, and **Resume** is lit from the first moment: there is nobody to wait for, so neither the
+grace nor the count-in applies (PLAY-17).
 
 ### Who won (UX-8)
 

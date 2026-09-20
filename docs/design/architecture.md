@@ -287,9 +287,11 @@ change, not a page load, so `hashchange` switches boards.
 
 Progress is saved **per board code**, twelve most recent, rather than in one slot — opening
 somebody else's board must not throw your own away. A snapshot holds the marks, whose the flowers
-are, the lives, the hints used, the clock and whether the board was given up. In a match the
-flowers and the lives are the relay's to say, so a rejoin replays the log over the snapshot
-rather than trusting it.
+are, the lives, the hints used, the clock, whether the board was given up and whether it was
+paused, so a board put away paused is still paused on the next visit (PLAY-17). It comes back
+paused by you, since the pause is yours to lift, and in a match the relay says whose the pause is
+before anything is drawn, so nothing rests on that. In a match the flowers and the lives are the
+relay's to say, so a rejoin replays the log over the snapshot rather than trusting it.
 
 A saved game is only ever written against the board it was built from, and `useGame` holds the
 two together in one reducer value for that reason (PLAY-12). Squiggle GB kept them apart at first

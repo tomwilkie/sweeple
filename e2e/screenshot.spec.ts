@@ -27,7 +27,7 @@ test('takes the README screenshot', async ({ page }, info) => {
   for (const empty of board.empties().slice(0, 5)) await board.crossWithKeys(empty);
 
   // One square mid-hint, so the accent highlights are in shot.
-  await page.locator('#first-action').click();
+  await page.locator('#hint-action').click();
   await page.locator('#hint-next').click();
   await page.waitForTimeout(500);
 

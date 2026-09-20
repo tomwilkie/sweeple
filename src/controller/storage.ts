@@ -20,6 +20,11 @@ export interface Snapshot {
   readonly gaveUp: boolean;
   /** How long the board had been played when it was saved. */
   readonly elapsedMs: number;
+  /**
+   * Whether the board was paused when it was saved, so a pause survives a reload the way the
+   * clock does (PLAY-17). It is optional because boards saved before it was kept have none.
+   */
+  readonly paused?: boolean;
 }
 
 /** The saved boards, newest first. */
@@ -55,14 +60,21 @@ export function snapshotOf(state: GameState, now: number): Snapshot {
     hintsUsed: state.hintsUsed,
     gaveUp: state.gaveUp,
     elapsedMs: state.runningSince === null ? 0 : Math.max(0, to - state.runningSince),
+    paused: state.pausedBy !== null,
   };
 }
 
 /**
  * Puts a snapshot back on a fresh state for the same board. The clock comes back as a start
  * in the past rather than as the moment it was saved, since the two visits are hours apart.
+ *
+ * A board saved paused comes back paused, and comes back paused by you: the pause is yours to
+ * lift, and in a match the relay says who paused before anything is drawn, so nothing rests on
+ * the guess (PLAY-9, PLAY-17).
  */
 export function restore(state: GameState, snapshot: Snapshot, now: number): GameState {
+  const paused = snapshot.paused === true;
+
   return {
     ...state,
     marks: [...snapshot.marks],
@@ -71,7 +83,8 @@ export function restore(state: GameState, snapshot: Snapshot, now: number): Game
     hintsUsed: snapshot.hintsUsed,
     gaveUp: snapshot.gaveUp,
     runningSince: now - Math.max(0, snapshot.elapsedMs),
-    pausedSince: null,
+    pausedSince: paused ? now : null,
+    pausedBy: paused ? 'you' : null,
   };
 }
 

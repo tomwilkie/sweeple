@@ -53,7 +53,11 @@ export type Action =
   | { type: 'giveUp'; now: number; by: Owner }
   /** What the clock should be doing. Idempotent: the effect says what it wants every render. */
   | { type: 'clock'; running: boolean; now: number }
-  /** A pause the relay settled, with how long it has run at the moment of sending (PLAY-9). */
+  /**
+   * A pause, with how long it has already run at the moment it is applied: in a match that is
+   * what the relay settled and sent, and on your own it is nothing, because the press and the
+   * pause are the same moment (PLAY-9, PLAY-17).
+   */
   | { type: 'pause'; by: Owner; forMs: number; now: number }
   | { type: 'resume'; now: number }
   /** The count-in: a moment the board appears at, or null to cancel one (PLAY-8). */

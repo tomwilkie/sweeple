@@ -170,13 +170,19 @@ test.describe('the layout', () => {
     }
   });
 
-  test('draws Hint and Give up at one height (UX-22)', async ({ page }) => {
+  test('draws the actions under the board at one height (UX-22)', async ({ page }) => {
     await BoardPage.open(page, EASY);
 
-    const hint = (await page.locator('#first-action').boundingBox())!;
-    const giveUp = (await page.locator('#give-up').boundingBox())!;
+    // Three buttons on your own since PLAY-17, so the check reads all of them rather than
+    // the pair it was written for.
+    const heights = await Promise.all(
+      ['#hint-action', '#pause', '#give-up'].map(async (id) => {
+        const box = (await page.locator(id).boundingBox())!;
+        return box.height;
+      }),
+    );
 
-    expect(giveUp.height).toBe(hint.height);
+    expect(new Set(heights).size, `the actions measured ${heights.join(', ')}`).toBe(1);
   });
 
   test('never scrolls sideways at phone width', async ({ page }) => {

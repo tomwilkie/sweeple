@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { BoardPage } from './board.ts';
 import { DOUBLE_TAP_MS } from '../src/controller/useBoardInput.ts';
 
@@ -192,7 +192,7 @@ test.describe('a hint (UX-15)', () => {
   test('shows the clues it reasons from, then the squares it settles', async ({ page }) => {
     await BoardPage.open(page, EASY);
 
-    await page.locator('#first-action').click();
+    await page.locator('#hint-action').click();
 
     await expect(page.locator('#hint')).toHaveAttribute('data-stage', '1');
     await expect(
@@ -209,10 +209,75 @@ test.describe('a hint (UX-15)', () => {
   test('takes its highlights with it when it is dismissed', async ({ page }) => {
     await BoardPage.open(page, EASY);
 
-    await page.locator('#first-action').click();
+    await page.locator('#hint-action').click();
     await page.locator('#hint-close').click();
 
     await expect(page.locator('#hint')).toHaveCount(0);
     await expect(page.locator('#board [data-hint]')).toHaveCount(0);
+  });
+});
+
+/** The time on the status panel, in seconds. It is the only clock on the screen. */
+async function clockReads(page: Page): Promise<number> {
+  const said = (await page.locator('#status').innerText()).match(/(\d+):(\d\d)/);
+  if (said === null) throw new Error('the status panel shows no clock');
+  return Number(said[1]) * 60 + Number(said[2]);
+}
+
+test.describe('pausing on your own (PLAY-17)', () => {
+  test('takes the board off the screen and stops the clock', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+    const square = board.empties()[0]!;
+    await board.tap(square);
+
+    await page.locator('#pause').click();
+
+    await expect(page.locator('#paused')).toBeVisible();
+    await expect(page.locator('#paused')).toHaveAttribute('data-can-resume', 'true');
+    // The hiding is real: no tile of the board is in the page to read out of devtools.
+    await expect(page.locator('#board')).toHaveCount(0);
+    expect(await page.locator('[data-kind="clue"]').count()).toBe(0);
+
+    const frozen = await clockReads(page);
+    await page.waitForTimeout(2_200);
+    expect(await clockReads(page)).toBe(frozen);
+  });
+
+  test('gives the board and the clock back on a resume', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+    const square = board.empties()[0]!;
+    await board.tap(square);
+
+    await page.locator('#pause').click();
+    await expect(page.locator('#paused')).toBeVisible();
+    const frozen = await clockReads(page);
+    await page.waitForTimeout(3_200);
+
+    await page.locator('#resume').click();
+
+    await board.settled();
+    // The work done before the pause is still on the board it comes back to.
+    await expect(board.tile(square)).toHaveAttribute('data-mark', 'cross');
+    await expect(page.locator('#paused')).toHaveCount(0);
+    // The clock picks up where it stopped rather than banking the three seconds it was away;
+    // one second of slack, since the resume can land either side of a tick.
+    expect(await clockReads(page)).toBeLessThanOrEqual(frozen + 1);
+    // And it is running again rather than stopped where the pause left it.
+    await expect.poll(() => clockReads(page)).toBeGreaterThan(frozen);
+  });
+
+  test('is still paused when the board is opened again', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+    await board.tap(board.empties()[0]!);
+
+    await page.locator('#pause').click();
+    await expect(page.locator('#paused')).toBeVisible();
+    const frozen = await clockReads(page);
+
+    await page.reload();
+
+    await expect(page.locator('#paused')).toBeVisible();
+    await expect(page.locator('#board')).toHaveCount(0);
+    expect(await clockReads(page)).toBe(frozen);
   });
 });

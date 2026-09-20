@@ -27,10 +27,12 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-14 | A wrong flower turns into a cross, since the mistake has already told the player the square is empty                                                                                                |
 | PLAY-15 | Giving up on your own ends the board and shows where every flower was                                                                                                                               |
 | PLAY-16 | In a match a 0 clue fades on either player's crosses: the other player's working counts towards a clue as well as showing beside it                                                                 |
+| PLAY-17 | A board on your own can be paused too: the clock stops and the board comes off the screen until the player who paused it asks for it back                                                           |
 
-The whole of this table is the opening brief and what it takes to meet it, written down before any of
-it was built. The match (PLAY-4) is the point of the project — the puzzle exists, and a good version of
-it is linked from PLAY-1 — so the decisions under _Two players, one board_ were settled first and the
+The rows up to PLAY-16 are the opening brief and what it takes to meet it, written down before any
+of it was built; the rest came from playing the game, and the prose says which. The match (PLAY-4)
+is the point of the project — the puzzle exists, and a good version of it is linked from PLAY-1 —
+so the decisions under _Two players, one board_ were settled first and the
 solo game is built to fit them. Where a rule was carried over from
 [Squiggle GB](https://github.com/tomwilkie/squiggle), the sibling word hunt whose workflow and
 structure this project copies, the section says so; the reasons are repeated here in full rather than
@@ -326,10 +328,28 @@ heard, comes back to a finished match rather than a live one: the relay holds th
 the log holds the mistakes, and both are handed to whoever joins. How each travels is in
 _The match relay_ in [architecture.md](architecture.md).
 
-### Pausing (PLAY-9)
+### Pausing (PLAY-9, PLAY-17)
 
-Somebody has to answer the door. **Pause** is in the actions under the board in a match and
-nowhere else — on your own there is nobody to hide the board from, and the clock is yours to lose.
+Somebody has to answer the door. **Pause** is in the actions under the board, in a match and on
+your own alike, and it does the same two things in both: it stops the clock and it takes the board
+off the screen.
+
+**A pause on your own was left out of the first build, and that was wrong.** The reasoning was
+that there is nobody to hide the board from and the clock is yours to lose, so a solo player could
+close the tab. Both halves fail. A board is scored on its clock whether one player or two is on
+it, and **Perfect** is the only thing a solo board is played for besides the time — so a player
+who has to get up wants the clock stopped, not forgiven. And the board is the other half: whoever
+else is in the room reads it while it is on the screen, which is the same reason a match hides it.
+PLAY-17 came out of that, from playing the game rather than from the brief.
+
+**On your own the pause is the reducer's, not the relay's.** There is nothing to settle between
+two screens, so the button dispatches `pause` and **Resume** dispatches `resume`, and the clock
+effect follows the board being off the screen exactly as it does in a match — the game has one
+rule for a stopped clock rather than two. Two things follow from holding it locally. It is saved
+with the rest of the board, so a board put away paused is still paused on the next visit, with the
+clock where it stopped (_Sharing and persistence_ in [architecture.md](architecture.md)). And there
+is no grace period and no count-in: nobody is waiting on the other side of either, and the player
+who paused is the only player there is, so **Resume** hands the board straight back.
 
 **Hiding is real, not a curtain.** The board is not rendered while a pause is on: a panel stands
 where the board was, so there are no clues in the page for the player who paused to read out of

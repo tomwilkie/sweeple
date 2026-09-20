@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BOARDS_KEPT, loadGame, restore, saveGame, snapshotOf } from './storage.ts';
-import { gameReducer, newGame } from '../model/game.ts';
+import { BOARDS_KEPT, loadGame, restore, saveGame, snapshotOf, type Snapshot } from './storage.ts';
+import { elapsedSeconds, gameReducer, newGame } from '../model/game.ts';
 import { scenario } from '../model/testBoards.ts';
 
 /** A store that behaves like `localStorage` and lives in the test. */
@@ -107,6 +107,33 @@ describe('a saved board', () => {
     ].reduce((state, action) => gameReducer(puzzle, state, action), newGame(puzzle));
 
     expect(snapshotOf(paused, 900_000).elapsedMs).toBe(4_000);
+  });
+
+  it('comes back paused, with its clock still where the pause froze it (PLAY-17)', () => {
+    const paused = [
+      { type: 'clock', running: true, now: 0 } as const,
+      { type: 'pause', by: 'you', forMs: 0, now: 6_000 } as const,
+      { type: 'clock', running: false, now: 6_000 } as const,
+    ].reduce((state, action) => gameReducer(puzzle, state, action), newGame(puzzle));
+
+    saveGame('easy-1', snapshotOf(paused, 900_000), store);
+    const back = restore(newGame(puzzle), loadGame('easy-1', store)!, 100_000);
+
+    expect(back.pausedBy).toBe('you');
+    expect(elapsedSeconds(back, 500_000)).toBe(6);
+  });
+
+  it('reads a board saved before pauses were kept as one still being played', () => {
+    const old: Snapshot = {
+      marks: newGame(puzzle).marks,
+      owners: {},
+      mistakes: { you: 0, them: 0 },
+      hintsUsed: 0,
+      gaveUp: false,
+      elapsedMs: 3_000,
+    };
+
+    expect(restore(newGame(puzzle), old, 100_000).pausedBy).toBeNull();
   });
 });
 

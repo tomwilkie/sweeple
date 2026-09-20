@@ -209,7 +209,7 @@ test.describe('two players on one board', () => {
     await countedIn(one);
     await countedIn(two);
 
-    await one.page.locator('#first-action').click();
+    await one.page.locator('#pause').click();
 
     for (const board of [one, two]) {
       await expect(board.page.locator('#paused')).toBeVisible();
@@ -270,7 +270,7 @@ test.describe('two players on one board', () => {
     await expect(two.page.locator('#finish')).toHaveCount(0);
 
     // The longer label does not leave the match's row of two heights (UX-22).
-    const pause = (await one.page.locator('#first-action').boundingBox())!;
+    const pause = (await one.page.locator('#pause').boundingBox())!;
     const giveUp = (await one.page.locator('#give-up').boundingBox())!;
     expect(giveUp.height).toBe(pause.height);
 

@@ -40,6 +40,8 @@
 
   --radius: 10px;
   --gutter: 16px;
+  /* Every control in the chrome row is this tall, whatever its label runs to (UX-22). */
+  --control-height: 36px;
   /* On a phone the board keeps this either side of it, so there is ordinary page to swipe
      from (UX-5). */
   --board-gutter: 28px;

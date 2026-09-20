@@ -71,6 +71,19 @@ test.describe('the chrome across the top (UX-13)', () => {
     }
   });
 
+  test('draws every control in the row at one height (UX-22)', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    const heights = await page
+      .locator('nav button')
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+
+    expect(heights).toHaveLength(4);
+    // A squeezed row used to wrap the longer labels to a second line and leave Share a head
+    // shorter than the rest, which is what UX-22 is about.
+    expect(new Set(heights).size, `the controls measured ${heights.join(', ')}`).toBe(1);
+  });
+
   test('ticks the level the board on screen was dealt at', async ({ page }) => {
     await BoardPage.open(page, EASY);
 
@@ -155,6 +168,15 @@ test.describe('the layout', () => {
       expect(last.x + last.width).toBeLessThanOrEqual(box.x + box.width);
       expect(last.x + last.width).toBeLessThanOrEqual(width);
     }
+  });
+
+  test('draws Hint and Give up at one height (UX-22)', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    const hint = (await page.locator('#first-action').boundingBox())!;
+    const giveUp = (await page.locator('#give-up').boundingBox())!;
+
+    expect(giveUp.height).toBe(hint.height);
   });
 
   test('never scrolls sideways at phone width', async ({ page }) => {

@@ -32,6 +32,7 @@ Only the requirements about the interface live here, numbered `UX-1` upwards —
 | UX-19 | Nothing the game opens sits under a phone's own bars: menus hang from the row that opened them, and anything docked to the foot clears the home indicator |
 | UX-20 | The board fits the phone it is drawn on, in every browser: no column of an 8×8 falls off the side of the screen                                           |
 | UX-21 | Nothing the game opens zooms a phone into it, and pinch zoom stays available                                                                              |
+| UX-22 | Every control in a row is one height, whatever its label comes to                                                                                         |
 
 ## Input
 
@@ -235,6 +236,16 @@ controls and a wordmark want more width than a phone has. Under that breakpoint 
 the controls row rather than hanging from their own triggers, because a menu anchored to the
 right of a button in the middle of a 412px screen starts left of the page.
 
+**The row wraps whole controls rather than squeezing them (UX-22).** The page is capped at 520px,
+so on a desktop the four controls and the wordmark ask for about 26px more than the row has. Each
+control was free to shrink, and a shrunk control wrapped its own label to a second line: measured
+in Chromium on 2026-09-20, **New game**, **How to play** and the theme stood 58px tall against the
+37px of **Share**, the one label short enough to stay on one line, which is the uneven row issue
+16 reported. Every control is now `--control-height` (36px) tall and sets `white-space: nowrap`,
+and the row wraps a whole control onto a second line when four do not fit beside the wordmark —
+the same thing it has always done under 700px, for the same reason. A browser test reads the
+height of every button in the row at both widths and requires one figure among them.
+
 **The row is what they hang from, so the row is what is positioned (UX-19).** Making the holder
 `position: static` to free the menu from its trigger handed it to the initial containing block
 instead, where `top: calc(100% + 6px)` means 100% of the viewport rather than 100% of the row:
@@ -302,7 +313,9 @@ One row: **Hint** on your own and **Pause** in a match, never both, with **Give 
 whichever it is. A hint is not offered in a match (PLAY-11) and a pause is not offered on your
 own (PLAY-9), so the row is always two buttons, and the readout — the one line that says what the
 last plant came to — sits under it. Give up arms itself in a match and says **Concede the match?**
-until it is pressed again or the moment passes (PLAY-6).
+until it is pressed again or the moment passes (PLAY-6). The two buttons share a width and a
+height (UX-22): the row stretches them to the taller of the pair, so the longer armed label
+carries both rather than leaving one standing over the other.
 
 ## A hint on the screen (UX-15)
 

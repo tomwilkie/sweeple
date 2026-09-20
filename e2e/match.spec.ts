@@ -8,6 +8,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { BoardPage } from './board.ts';
 import { parseCode } from '../src/model/code.ts';
 import { generate } from '../src/model/generator.ts';
+import { neighbours } from '../src/model/grid.ts';
 
 /** A board both players are put on, by hanging a room on a code the spec chooses. */
 async function seat(context: BrowserContext, code: string, room: string): Promise<BoardPage> {
@@ -152,6 +153,45 @@ test.describe('two players on one board', () => {
     await one.plantWithKeys(wrong!);
     await expect(two.tile(wrong!)).toHaveAttribute('data-theirs', 'mistake');
     await expect(two.page.locator('#status [data-you="false"]')).toHaveAttribute('data-lives', '2');
+
+    await first.close();
+    await second.close();
+  });
+
+  test('fades a 0 on their crosses, and hands them over when it is tapped (PLAY-16)', async ({
+    browser,
+  }) => {
+    const room = nextRoom();
+    const first = await browser.newContext();
+    const second = await browser.newContext();
+    const one = await seat(first, 'easy-1', room);
+    const two = await seat(second, 'easy-1', room);
+
+    await countedIn(one);
+    await countedIn(two);
+
+    // A 0 and the squares it sees. Every one of them is empty, which is what makes a cross on
+    // one right whoever made it.
+    const zero = one.clues().find((index) => one.clueValue(index) === 0)!;
+    const around = neighbours(one.puzzle.size)[zero]!.filter(
+      (square) => one.puzzle.cells[square]!.kind === 'square',
+    );
+
+    await expect(two.tile(zero)).toHaveAttribute('data-done', 'false');
+
+    for (const square of around) await one.crossWithKeys(square);
+
+    // Their notes fade it on the screen that made none of them.
+    await expect(two.tile(zero)).toHaveAttribute('data-done', 'true');
+    for (const square of around) {
+      await expect(two.tile(square)).toHaveAttribute('data-theirs', 'cross');
+      await expect(two.tile(square)).toHaveAttribute('data-mark', 'none');
+    }
+
+    // And the faded clue is still a button: the tap turns their working into marks of your own.
+    await two.tap(zero);
+    for (const square of around)
+      await expect(two.tile(square)).toHaveAttribute('data-mark', 'cross');
 
     await first.close();
     await second.close();

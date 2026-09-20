@@ -172,7 +172,7 @@ export function Board({
             index={index}
             kind={kind}
             value={value}
-            done={cell.kind === 'clue' && clueIsDone(puzzle, state.marks, index)}
+            done={cell.kind === 'clue' && clueIsDone(puzzle, state, index)}
             mark={mark}
             owner={state.owners[index] ?? null}
             flash={flash?.index === index ? flash.kind : null}

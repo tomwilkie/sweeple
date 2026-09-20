@@ -176,7 +176,7 @@ export function App() {
   const fillAround = useCallback(
     (index: number) => {
       if (puzzle === null || state === null) return;
-      if (!isOpen(puzzle, state) || !clueIsDone(puzzle, state.marks, index)) return;
+      if (!isOpen(puzzle, state) || !clueIsDone(puzzle, state, index)) return;
 
       const around = crossesAround(puzzle, state.marks, index);
       dispatch({ type: 'fillAround', index });

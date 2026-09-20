@@ -52,6 +52,12 @@ function play(puzzle: Puzzle, state: GameState, ...actions: Action[]): GameState
 
 const plant = (index: number, now = 0): Action => ({ type: 'plant', index, now, relayed: false });
 const cross = (index: number): Action => ({ type: 'cross', index });
+/** A cross of the other player's, which is how one arrives from the relay (PLAY-5). */
+const theirCross = (...squares: number[]): Action => ({
+  type: 'theirMarks',
+  squares,
+  mark: 'cross',
+});
 
 describe('a new board', () => {
   it('starts clean: the clock at zero, three lives, and nothing on it (PLAY-12)', () => {
@@ -156,9 +162,9 @@ describe('a faded clue', () => {
   it('fades when its flowers are all planted, counting both players (PLAY-13)', () => {
     const { puzzle, state } = start();
 
-    expect(clueIsDone(puzzle, state.marks, 5)).toBe(false);
+    expect(clueIsDone(puzzle, state, 5)).toBe(false);
     const after = play(puzzle, state, plant(6), plant(9));
-    expect(clueIsDone(puzzle, after.marks, 5)).toBe(true);
+    expect(clueIsDone(puzzle, after, 5)).toBe(true);
   });
 
   it('crosses the blanks around it when tapped, and nothing else', () => {
@@ -182,9 +188,49 @@ describe('a faded clue', () => {
   it('makes a 0 wait until every square around it is crossed, not an empty board', () => {
     const { puzzle, state } = start();
 
-    expect(clueIsDone(puzzle, state.marks, 0)).toBe(false);
+    expect(clueIsDone(puzzle, state, 0)).toBe(false);
     const crossed = play(puzzle, state, cross(1), cross(4));
-    expect(clueIsDone(puzzle, crossed.marks, 0)).toBe(true);
+    expect(clueIsDone(puzzle, crossed, 0)).toBe(true);
+  });
+
+  it('fades a 0 on their crosses as readily as on your own (PLAY-16)', () => {
+    const { puzzle, state } = start();
+
+    // The 0 at index 0 sees squares 1 and 4. One of each settles it.
+    const yours = play(puzzle, state, cross(1));
+    expect(clueIsDone(puzzle, yours, 0)).toBe(false);
+
+    const both = play(puzzle, yours, theirCross(4));
+    expect(clueIsDone(puzzle, both, 0)).toBe(true);
+  });
+
+  it('counts the square a wrong flower of theirs went on, which is empty too (PLAY-16)', () => {
+    const { puzzle, state } = start();
+    const after = play(puzzle, state, theirCross(1), {
+      type: 'mistake',
+      by: 'them',
+      now: 0,
+      square: 4,
+    });
+
+    expect(after.theirMarks[4]).toBe('mistake');
+    expect(clueIsDone(puzzle, after, 0)).toBe(true);
+  });
+
+  it('leaves a counting clue to flowers: their crosses do not satisfy the 2 (PLAY-16)', () => {
+    const { puzzle, state } = start();
+    const after = play(puzzle, state, theirCross(1, 2, 4, 8, 10));
+
+    expect(clueIsDone(puzzle, after, 5)).toBe(false);
+  });
+
+  it('crosses the squares their notes covered when a 0 they faded is tapped (PLAY-16)', () => {
+    const { puzzle, state } = start();
+    const after = play(puzzle, state, theirCross(1, 4), { type: 'fillAround', index: 0 });
+
+    // Their notes become marks of your own, which is the whole of what the tap is for.
+    expect(after.marks[1]).toBe('cross');
+    expect(after.marks[4]).toBe('cross');
   });
 });
 

@@ -26,6 +26,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-13 | A clue whose flowers are all planted fades, and tapping it crosses the squares around it that are left                                                                                              |
 | PLAY-14 | A wrong flower turns into a cross, since the mistake has already told the player the square is empty                                                                                                |
 | PLAY-15 | Giving up on your own ends the board and shows where every flower was                                                                                                                               |
+| PLAY-16 | In a match a 0 clue fades on either player's crosses: the other player's working counts towards a clue as well as showing beside it                                                                 |
 
 The whole of this table is the opening brief and what it takes to meet it, written down before any of
 it was built. The match (PLAY-4) is the point of the project — the puzzle exists, and a good version of
@@ -74,7 +75,12 @@ tile fades, which tells a player at a glance where the work is left. A faded clu
 shortcut: tapping it puts a cross on every square around it that is still blank, because they must
 all be empty. A 0 waits until every square around it is crossed before it fades, since it would
 otherwise fade on an empty board. In a match the fade counts both players' flowers, because both
-stand on the board.
+stand on the board, and a 0 counts both players' crosses (PLAY-16): every square a 0 sees is
+empty, so a cross on one is right whoever made it, and a 0 left dark under eight crosses reads as
+a clue that has not been settled when it has. The square a wrong flower of theirs went on counts
+the same way — the relay has said there is no flower there. Tapping a 0 that their crosses faded
+puts crosses of your own on those squares, which is how their working becomes marks you can play
+on.
 
 ## A new board starts clean (PLAY-12)
 
@@ -230,6 +236,14 @@ re-derive than to write down. All of it is built to them.
   is the trade, made deliberately. Their crosses are drawn as theirs and never over a mark of your
   own, so their working sits beside yours rather than replacing the deduction you were about to
   make.
+- **Their working counts as well as shows (PLAY-16).** A cross of theirs was drawn on your board
+  and read by nothing else on it, so a 0 clue went on waiting for crosses of your own: a match
+  could end with a 0 sitting dark under eight crosses, every one of them theirs, and a fade whose
+  whole job is to say where the work is left saying there was work left on a square nobody had to
+  touch. Counting their crosses hands over nothing PLAY-5 had not handed over already — their
+  notes were on the screen either way — and it can hand over nothing wrong, because every square
+  a 0 sees is empty whoever crossed it. A counting clue needs no rule of its own: it reads
+  flowers, and a flower is on both boards from the moment the relay confirms it.
 - **A flower of theirs can still land on a square you had crossed.** The flower wins, because it
   was checked and your note was not, and the bloom on the square is what tells you the note was
   wrong. The reverse happens too: a cross of theirs can sit on a square you go on to plant, and

@@ -105,26 +105,47 @@ export function counting(state: GameState, now: number): boolean {
 
 // --- The board ----------------------------------------------------------------------------
 
+/** As much of the board as reading a clue takes: your marks, and their notes beside them. */
+type Working = Pick<GameState, 'marks' | 'theirMarks'>;
+
+/**
+ * Whether a square is settled as empty on this screen: a cross of your own, or, where you have
+ * made no mark, a note of theirs — their cross, or the square a wrong flower of theirs went on
+ * (PLAY-5, PLAY-16).
+ */
+function knownEmpty(state: Working, square: number): boolean {
+  if (state.marks[square] === 'cross') return true;
+  return state.marks[square] === 'unknown' && state.theirMarks[square] !== undefined;
+}
+
 /**
  * Whether a clue has all the flowers it asks for, which is when it fades (PLAY-13). A 0 waits
- * until every square around it is crossed, since it would otherwise fade on an empty board.
+ * until every square around it is settled as empty, since it would otherwise fade on an empty
+ * board, and a note of theirs settles one as a cross of yours does (PLAY-16): every square a 0
+ * sees is empty, so a cross on one is right whoever made it.
+ *
+ * A counting clue reads flowers alone, and flowers are already both players' — a claim the
+ * relay confirms lands in `marks` with an owner beside it.
  */
-export function clueIsDone(puzzle: Puzzle, marks: readonly Mark[], index: number): boolean {
+export function clueIsDone(puzzle: Puzzle, state: Working, index: number): boolean {
   const cell = puzzle.cells[index];
   if (cell?.kind !== 'clue') return false;
 
   const around = neighbours(puzzle.size)[index]!.filter(
     (square) => puzzle.cells[square]!.kind === 'square',
   );
-  if (cell.value === 0) return around.every((square) => marks[square] === 'cross');
+  if (cell.value === 0) return around.every((square) => knownEmpty(state, square));
 
-  return around.filter((square) => marks[square] === 'flower').length === cell.value;
+  return around.filter((square) => state.marks[square] === 'flower').length === cell.value;
 }
 
 /**
  * The squares a faded clue's tap would cross: the blank ones around it (PLAY-13). The reducer
  * applies these and the match path sends them, off this one function so that what lands on
  * your board and what lands on theirs cannot come apart.
+ *
+ * It reads your marks alone. A square carrying a note of theirs is blank on your board and is
+ * one of these, which is how the tap turns their working into marks of your own (PLAY-16).
  */
 export function crossesAround(
   puzzle: Puzzle,
@@ -244,7 +265,7 @@ export function gameReducer(puzzle: Puzzle, state: GameState, action: Action): G
 
     case 'fillAround': {
       if (!isOpen(puzzle, state)) return state;
-      if (!clueIsDone(puzzle, state.marks, action.index)) return state;
+      if (!clueIsDone(puzzle, state, action.index)) return state;
 
       const marks = [...state.marks];
       for (const square of crossesAround(puzzle, state.marks, action.index)) {

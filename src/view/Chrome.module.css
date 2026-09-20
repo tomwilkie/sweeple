@@ -47,6 +47,15 @@
   color: var(--accent);
 }
 
+/* The theme toggle carries a glyph rather than a label, so it is drawn a little larger and
+   sits on the narrower padding a single character wants. Its height still comes from
+   `.control`, so it stands level with the labelled controls beside it (UX-22). */
+.icon {
+  padding: 0 10px;
+  font-size: 17px;
+  line-height: 1;
+}
+
 .control[aria-expanded='true'] {
   border-color: var(--accent);
   color: var(--accent);

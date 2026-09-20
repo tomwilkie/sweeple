@@ -215,6 +215,25 @@ test.describe('the theme (UX-4)', () => {
     await expect(toggle).toHaveAttribute('data-theme-choice', 'system');
   });
 
+  test('says which state it is in by its glyph and its name, not by a label', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+    const toggle = page.locator('#theme');
+
+    // The words are the accessible name and the tooltip; the button itself is one character,
+    // so the control costs the row no more width in one state than in another.
+    for (const [choice, icon, says] of [
+      ['system', '◐', 'Theme: follows your device'],
+      ['light', '☀', 'Theme: light'],
+      ['dark', '☾', 'Theme: dark'],
+    ] as const) {
+      await expect(toggle).toHaveAttribute('data-theme-choice', choice);
+      await expect(toggle).toHaveText(icon);
+      await expect(toggle).toHaveAttribute('aria-label', says);
+      await expect(toggle).toHaveAttribute('title', `${says} — click to change`);
+      await toggle.click();
+    }
+  });
+
   test('is remembered across a reload', async ({ page }) => {
     await BoardPage.open(page, EASY);
 

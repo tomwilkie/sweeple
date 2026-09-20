@@ -125,6 +125,14 @@ flipping between two, so "let the machine decide" stays reachable. It stamps `da
 root and sets `color-scheme` to match; the choice is remembered, and the device setting is read
 through `useSyncExternalStore` like any other external source.
 
+**The toggle is its glyph and nothing else**, as it is in Squiggle GB: ◐ while it follows the
+device, ☀ for light and ☾ for dark. It carried its state as a label first — _Theme: auto_ and
+the rest — and that is the widest thing the row had to carry for the least it had to say, since
+the state is legible from the screen either way. The words are not dropped, only moved: they are
+the button's `aria-label` and its `title`, so a screen reader hears "Theme: light" and a pointer
+resting on it reads "Theme: light — click to change". The height still comes from the shared
+control token, so the glyph stands level with the labelled controls beside it (UX-22).
+
 The GitHub corner (UX-10) is the familiar diagonal, after Tim Holman's github-corners, recoloured
 from the tokens so it reads in both themes and positioned against the initial containing block
 rather than the centred column. The footer's "A logic puzzle in the style of Sunflowers" links to
@@ -238,7 +246,7 @@ the controls row rather than hanging from their own triggers, because a menu anc
 right of a button in the middle of a 412px screen starts left of the page.
 
 **The row wraps whole controls rather than squeezing them (UX-22).** The page is capped at 520px,
-so on a desktop the four controls and the wordmark ask for about 26px more than the row has. Each
+and the four controls and the wordmark used to ask for more than that leaves. Each
 control was free to shrink, and a shrunk control wrapped its own label to a second line: measured
 in Chromium on 2026-09-20, **New game**, **How to play** and the theme stood 58px tall against the
 37px of **Share**, the one label short enough to stay on one line, which is the uneven row issue
@@ -246,6 +254,12 @@ in Chromium on 2026-09-20, **New game**, **How to play** and the theme stood 58p
 and the row wraps a whole control onto a second line when four do not fit beside the wordmark —
 the same thing it has always done under 700px, for the same reason. A browser test reads the
 height of every button in the row at both widths and requires one figure among them.
+
+Since the theme toggle became a glyph the row has room to spare: measured in Chromium on
+2026-09-20 at 1280px, the four controls ask 325px of the 387px beside the wordmark and sit on one
+line, where the labelled toggle asked 401px and took a second. The wrapping stays all the same —
+it is what a narrow window and a longer label will want again, and it is the behaviour the test
+holds.
 
 **The row is what they hang from, so the row is what is positioned (UX-19).** Making the holder
 `position: static` to free the menu from its trigger handed it to the initial containing block

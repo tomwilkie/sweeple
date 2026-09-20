@@ -34,7 +34,8 @@ function build(reducedMotion = false) {
   return {
     blooms,
     landed,
-    offer: (events: Event[], mine: Seat = 0) => blooms.offer(events, mine, -1, how),
+    offer: (events: Event[], mine: Seat = 0, relayRoom = 'easy-1/7k3qz') =>
+      blooms.offer(events, mine, -1, relayRoom, how),
   };
 }
 
@@ -116,6 +117,35 @@ describe('the clock behind their flowers (UX-6)', () => {
     offer([claim(1, 15)]);
 
     expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it('starts a queue of its own for a room it has not seen (PLAY-10)', () => {
+    const { landed, offer } = build();
+
+    // A round of the first room, whose sequence numbers are its own.
+    offer([claim(1, 6), claim(0, 9)]);
+    vi.advanceTimersByTime(BLOOM_GAP_MS * 4);
+    expect(landed).toEqual([9, 6]);
+
+    // A rematch is a different room, and its log starts again at zero. Carried over, the mark
+    // the last room left behind would read every flower of this one as already seen.
+    next = 0;
+    offer([claim(0, 3), claim(1, 4)], 0, 'easy-2/7k3qz');
+    vi.advanceTimersByTime(BLOOM_GAP_MS * 4);
+
+    expect(landed).toEqual([9, 6, 3, 4]);
+  });
+
+  it('drops a flower still waiting for a board that has gone (PLAY-10)', () => {
+    const { landed, offer } = build();
+
+    offer([claim(1, 6)]);
+    next = 0;
+    offer([claim(1, 3)], 0, 'easy-2/7k3qz');
+    vi.advanceTimersByTime(BLOOM_GAP_MS * 4);
+
+    // The flower of the room they left never lands on the board they moved to.
+    expect(landed).toEqual([3]);
   });
 
   it('stops for good when it is told to', () => {

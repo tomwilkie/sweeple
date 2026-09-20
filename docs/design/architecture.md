@@ -293,6 +293,11 @@ paused by you, since the pause is yours to lift, and in a match the relay says w
 before anything is drawn, so nothing rests on that. In a match the flowers and the lives are the
 relay's to say, so a rejoin replays the log over the snapshot rather than trusting it.
 
+The level last asked for is kept apart from all that, in `sweeple:level`, because it is a
+preference rather than a board: one slot, overwritten, and unreadable content reads as no
+preference rather than as a level (PLAY-18). Only the gestures that name a level write it —
+_New game_, _Rematch_ and _Start a match_ — so a board arrived at by a link leaves it alone.
+
 A saved game is only ever written against the board it was built from, and `useGame` holds the
 two together in one reducer value for that reason (PLAY-12). Squiggle GB kept them apart at first
 — the board being played in one piece of state, the game in another — and moving to a new board

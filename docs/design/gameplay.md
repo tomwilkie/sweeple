@@ -28,6 +28,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-15 | Giving up on your own ends the board and shows where every flower was                                                                                                                               |
 | PLAY-16 | In a match a 0 clue fades on either player's crosses: the other player's working counts towards a clue as well as showing beside it                                                                 |
 | PLAY-17 | A board on your own can be paused too: the clock stops and the board comes off the screen until the player who paused it asks for it back                                                           |
+| PLAY-18 | A board dealt without one asked for is dealt at the level the player last asked for, and at Easy until they have asked for one                                                                      |
 
 The rows up to PLAY-16 are the opening brief and what it takes to meet it, written down before any
 of it was built; the rest came from playing the game, and the prose says which. The match (PLAY-4)
@@ -132,6 +133,20 @@ result of its author's tuning against real play rather than a guess made here:
 - **Openings** is the least number of basic moves visible on the empty board. Without it a
   stripped board can open with no way in and demand its hardest technique as the first move, which
   reads as a blank stare rather than a puzzle.
+
+**The level is remembered, and Easy is only where a player starts (PLAY-18).** Opening the game
+with nothing on the end of the address — the bare domain, a bookmark, the app on a phone's home
+screen — used to deal Easy every time, so a player who had settled on Hard picked their level out
+of the menu on every visit. The level asked for is kept in `sweeple:level`, beside the saved
+boards rather than among them, and it is what such a visit is dealt at.
+
+**What counts as asking is the gesture, not the board.** Choosing a level from _New game_ counts,
+and so does pressing _Rematch_ or _Start a match_, since both say what level they are for. Opening
+somebody else's link does not, and neither does being carried to a rematch by the relay: a board
+sent to you is their choice of level, and a player who is sent one Expert board has not taken up
+Expert. The rule is worth the extra thought because the other one is worse in the case that
+matters — a first-time player following a friend's link would meet Expert on their next visit,
+having never asked for it.
 
 **The grid is 6×6 for Easy and 8×8 for the rest, and the technique is the lever, not the size.**
 Bigger boards would have been the obvious way to make a level harder, and they are the wrong one

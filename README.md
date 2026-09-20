@@ -49,6 +49,10 @@ always a move to find. Four levels, each named for the hardest kind of reasoning
 | Hard   | 8×8  | Two clues that share some squares, and what the most and the fewest flowers in the shared patch forces         |
 | Expert | 8×8  | Suppose a flower on a square and follow the simple rule until a clue breaks, then you know the square is empty |
 
+The game remembers the level you last chose, so coming back to it deals another board at that
+level rather than starting you over at Easy. Opening a board somebody sent you does not change it
+— their choice of level is not yours.
+
 Stuck on your own? **Hint** finds the next deduction and shows it in two stages — first the clues
 to look at, then the squares they settle and why — so you can try to see it before you are told.
 A board finished with no hints and no mistakes says **Perfect**. **Give up** ends the board and

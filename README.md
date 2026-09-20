@@ -56,7 +56,8 @@ shows you where every flower was.
 
 Boards are seeded. Press **Share** to send a link that rebuilds that exact board — through your
 device's share sheet if it has one, and to the clipboard if it does not — and paste a bare code
-into the box in _How to play_ if you are handed one on its own. Progress is kept per board, so
+into the box in _How to play_ if you are handed one on its own. A board that is over has no link
+worth sending, so **Share** offers a **Rematch** in its place. Progress is kept per board, so
 wandering off to another and coming back does not throw a sitting away.
 
 ## Two players, one board

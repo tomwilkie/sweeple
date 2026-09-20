@@ -158,6 +158,24 @@ test.describe('playing a board', () => {
     await expect(page.getByRole('menuitem', { name: /Rematch/ })).toHaveCount(0);
   });
 
+  test('a board that has ended stops offering its link (UX-23)', async ({ page }) => {
+    // The bug this covers: the link was offered on a board that was over, and whoever
+    // followed it arrived at a game there was nothing left to do on.
+    const board = await BoardPage.open(page, EASY);
+    const link = page.getByRole('menuitem', { name: /Copy link|Share this board/ });
+
+    await board.openShareMenu();
+    await expect(link).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.locator('#give-up').click();
+    await expect(page.locator('#status')).toContainText('Board revealed');
+
+    await board.openShareMenu();
+    await expect(link).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: /Rematch/ })).toBeVisible();
+  });
+
   test('giving up ends the board and shows every flower (PLAY-15)', async ({ page }) => {
     const board = await BoardPage.open(page, EASY);
 

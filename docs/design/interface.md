@@ -33,6 +33,7 @@ Only the requirements about the interface live here, numbered `UX-1` upwards —
 | UX-20 | The board fits the phone it is drawn on, in every browser: no column of an 8×8 falls off the side of the screen                                           |
 | UX-21 | Nothing the game opens zooms a phone into it, and pinch zoom stays available                                                                              |
 | UX-22 | Every control in a row is one height, whatever its label comes to                                                                                         |
+| UX-23 | The link to the board on screen is offered only while that board can still be played: a finished board offers a rematch or a new one instead              |
 
 ## Input
 
@@ -360,7 +361,17 @@ socket was ever opened at either end. `startMatch` hands back the fragment it wr
 already looking at the right fragment, the waiting screen included.
 
 The menu behind the button carries **Share this board** and **Start a match**, in a match **Share
-the invite** and **Leave the match**, and on a finished board **Rematch**, first (UX-9, UX-17).
+the invite** and **Leave the match**, and on a finished board **Rematch**, first and in place of
+the link (UX-9, UX-17, UX-23).
+
+**A board that has ended stops offering its link (UX-23).** The link names the board on screen, so
+after that board is won, lost or conceded there is nothing left to send: whoever opened it would
+arrive at a game that is over, and in a match at a room whose two seats are taken. Both the solo
+**Share this board** and the match's **Share the invite** go with the finish, and what stands in
+their place is the way on — **Rematch** and **Start a match** on your own, **Rematch** and **Leave
+the match** in a match. Which items the menu carries is a question about the state of the board and
+nothing else, so `view/shareMenu.ts` answers it away from the render and a unit test asks it
+directly.
 
 ## Playing it again (UX-17)
 

@@ -5,10 +5,14 @@ import { LEVEL_LINES, WORDMARK } from './messages.ts';
 import type { ShareItem } from './shareMenu.ts';
 import type { ThemeChoice } from '../controller/useTheme.ts';
 
-const THEME_LABELS: Record<ThemeChoice, string> = {
-  system: 'Theme: auto',
-  light: 'Theme: light',
-  dark: 'Theme: dark',
+/**
+ * The toggle is its glyph and nothing else, as it is in Squiggle GB: the words go to the
+ * tooltip and to the accessible name, where they cost the row no width (UX-4).
+ */
+const THEME_LABELS: Record<ThemeChoice, { readonly icon: string; readonly says: string }> = {
+  system: { icon: '◐', says: 'Theme: follows your device' },
+  light: { icon: '☀', says: 'Theme: light' },
+  dark: { icon: '☾', says: 'Theme: dark' },
 };
 
 /** One item of a menu: a name, and a second line saying what it offers. */
@@ -100,7 +104,7 @@ export interface ChromeProps {
 }
 
 export function Chrome(props: ChromeProps) {
-  const themeLabel = THEME_LABELS[props.theme];
+  const { icon: themeIcon, says: themeSays } = THEME_LABELS[props.theme];
 
   return (
     <header className={styles.chrome}>
@@ -158,12 +162,14 @@ export function Chrome(props: ChromeProps) {
 
         <button
           type="button"
-          className={styles.control}
+          className={`${styles.control} ${styles.icon}`}
           id="theme"
           data-theme-choice={props.theme}
+          title={`${themeSays} — click to change`}
+          aria-label={themeSays}
           onClick={props.onTheme}
         >
-          {themeLabel}
+          {themeIcon}
         </button>
       </nav>
     </header>

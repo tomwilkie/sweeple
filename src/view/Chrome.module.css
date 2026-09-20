@@ -17,18 +17,28 @@
   touch-action: manipulation;
 }
 
+/* The row wraps whole controls rather than squeezing them, because a control that is allowed
+   to shrink wraps its own label to a second line and stands a head taller than the one beside
+   it (UX-22). */
 .controls {
   display: flex;
   gap: 6px;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .control {
-  padding: 7px 11px;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: var(--control-height);
+  padding: 0 11px;
   background: transparent;
   border: 1px solid var(--edge-strong);
   border-radius: 8px;
   font-size: 14px;
+  white-space: nowrap;
   color: var(--ink-soft);
 }
 
@@ -45,6 +55,8 @@
 
 .holder {
   position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
 }
 
 .menu {
@@ -110,7 +122,6 @@
   .controls {
     position: relative;
     justify-content: center;
-    flex-wrap: wrap;
   }
 
   .holder {

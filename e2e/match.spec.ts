@@ -269,6 +269,11 @@ test.describe('two players on one board', () => {
     await expect(one.page.locator('#give-up')).toContainText('Concede the match?');
     await expect(two.page.locator('#finish')).toHaveCount(0);
 
+    // The longer label does not leave the match's row of two heights (UX-22).
+    const pause = (await one.page.locator('#first-action').boundingBox())!;
+    const giveUp = (await one.page.locator('#give-up').boundingBox())!;
+    expect(giveUp.height).toBe(pause.height);
+
     await one.page.locator('#give-up').click();
 
     await expect(one.page.locator('#finish')).toHaveAttribute('data-result', 'lost');

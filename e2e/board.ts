@@ -82,6 +82,12 @@ export class BoardPage {
       .map(({ index }) => index);
   }
 
+  /** What a clue tile asks for, which a spec needs to pick out a 0. */
+  clueValue(index: number): number | null {
+    const cell = this.puzzle.cells[index];
+    return cell?.kind === 'clue' ? cell.value : null;
+  }
+
   clues(): number[] {
     return this.puzzle.cells
       .map((cell, index) => ({ cell, index }))

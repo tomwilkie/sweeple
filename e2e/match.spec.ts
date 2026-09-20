@@ -284,6 +284,38 @@ test.describe('two players on one board', () => {
     await second.close();
   });
 
+  test('stops offering the invite once the match is over (UX-23)', async ({ browser }) => {
+    const room = nextRoom();
+    const first = await browser.newContext();
+    const second = await browser.newContext();
+    const one = await seat(first, 'easy-1', room);
+    const two = await seat(second, 'easy-1', room);
+
+    await countedIn(one);
+    await countedIn(two);
+
+    const invite = /Copy the invite|Share the invite/;
+    await one.openShareMenu();
+    await expect(one.page.getByRole('menuitem', { name: invite })).toBeVisible();
+    await one.page.keyboard.press('Escape');
+
+    await one.page.locator('#give-up').click();
+    await one.page.locator('#give-up').click();
+    await expect(two.page.locator('#finish')).toBeVisible();
+
+    // The link joins the other player on this board, and this board is over — on the screen
+    // that conceded and on the screen that was told (UX-23).
+    await one.openShareMenu();
+    await expect(one.page.getByRole('menuitem', { name: invite })).toHaveCount(0);
+    await expect(one.page.getByRole('menuitem', { name: /Rematch/ })).toBeVisible();
+
+    await two.openShareMenu();
+    await expect(two.page.getByRole('menuitem', { name: invite })).toHaveCount(0);
+
+    await first.close();
+    await second.close();
+  });
+
   test('lands both screens on one new board for a rematch, still paired (PLAY-10)', async ({
     browser,
   }) => {

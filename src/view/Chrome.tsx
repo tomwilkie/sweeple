@@ -2,6 +2,7 @@ import styles from './Chrome.module.css';
 import { DIFFICULTIES, LEVELS } from '../model/difficulties.ts';
 import type { LevelId } from '../model/types.ts';
 import { LEVEL_LINES, WORDMARK } from './messages.ts';
+import type { ShareItem } from './shareMenu.ts';
 import type { ThemeChoice } from '../controller/useTheme.ts';
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
@@ -34,13 +35,6 @@ function Item({
       <span className={styles.second}>{second}</span>
     </button>
   );
-}
-
-export interface ShareItem {
-  readonly id: string;
-  readonly name: string;
-  readonly second: string;
-  readonly onSelect: () => void;
 }
 
 /**

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import styles from './App.module.css';
 import { Actions } from './Actions.tsx';
 import { Board } from './Board.tsx';
-import { Chrome, type ShareItem } from './Chrome.tsx';
+import { Chrome } from './Chrome.tsx';
 import { DevMenu } from './DevMenu.tsx';
 import { HelpDialog } from './HelpDialog.tsx';
 import { HintPanel } from './HintPanel.tsx';
@@ -10,6 +10,7 @@ import { GitHubCorner } from './GitHubCorner.tsx';
 import { Countdown } from './Countdown.tsx';
 import { Finish } from './Finish.tsx';
 import { Paused } from './Paused.tsx';
+import { shareItemsFor, type ShareItem } from './shareMenu.ts';
 import { Status } from './Status.tsx';
 import { Waiting } from './Waiting.tsx';
 import { SENT, SHARE_LABELS, TAGLINE } from './messages.ts';
@@ -376,61 +377,35 @@ export function App() {
   const roomLink = room.link;
   const onShare = useCallback(() => share(roomLink), [share, roomLink]);
 
-  const shareItems = useMemo<ShareItem[]>(() => {
-    const items: ShareItem[] = [];
-
-    // Rematch is the first item while it is there, because after a finish it is what the menu
-    // is being opened for. It is not in the page at all until the board has ended (UX-17).
-    if (finished && loaded !== null) {
-      items.push({
-        id: 'rematch',
-        name: 'Rematch',
-        second: inMatch ? 'a new board, both of you on it' : 'a new board at this level',
-        onSelect: () => {
+  // Which items the menu carries is a question about the board's state alone, so it is asked
+  // of `shareItemsFor`, and the callbacks are all this render has to supply (UX-17, UX-23).
+  const shareItems = useMemo<ShareItem[]>(
+    () =>
+      shareItemsFor({
+        finished,
+        inMatch,
+        level: loaded?.code.level ?? null,
+        labels,
+        onRematch: (level) => {
           if (!inMatch) {
-            game.newGrid(loaded.code.level);
+            game.newGrid(level);
             return;
           }
           // The code of the next board crosses the wire and the relay settles which one, so
           // the screen that pressed nothing is carried along (PLAY-10). Neither screen moves
           // itself until the relay has answered.
-          const next = game.mintCode(loaded.code.level);
+          const next = game.mintCode(level);
           if (next !== null) match?.send({ type: 'rematch', code: next });
         },
-      });
-    }
-
-    items.push({
-      id: 'share',
-      name: inMatch ? labels.invite : labels.share,
-      second: inMatch ? 'the link that joins you on this board' : 'a link to this exact board',
-      onSelect: onShare,
-    });
-
-    if (inMatch) {
-      items.push({
-        id: 'leave',
-        name: 'Leave the match',
-        second: 'keep the board and play it on your own',
-        onSelect: room.leaveMatch,
-      });
-    } else if (loaded !== null) {
-      // Start a match is in the Share menu, which is where somebody looks when they want to
-      // play the board with another person (UX-9). Starting one sends the invite in the same
-      // gesture, because sending it is the next thing anybody wants.
-      items.push({
-        id: 'start-match',
-        name: 'Start a match',
-        second: 'a new board, hidden until you both have it',
-        onSelect: () => {
-          const started = room.startMatch(loaded.code.level);
+        onShare,
+        onLeaveMatch: room.leaveMatch,
+        onStartMatch: (level) => {
+          const started = room.startMatch(level);
           if (started !== null) share(room.linkFor(started));
         },
-      });
-    }
-
-    return items;
-  }, [finished, loaded, inMatch, labels, onShare, share, game, match, room]);
+      }),
+    [finished, loaded, inMatch, labels, onShare, share, game, match, room],
+  );
 
   const onNewGrid = useCallback((level: LevelId) => void game.newGrid(level), [game]);
   const onOpenCode = useCallback((text: string) => game.openCode(text), [game]);

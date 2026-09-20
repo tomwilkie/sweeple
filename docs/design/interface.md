@@ -31,6 +31,7 @@ Only the requirements about the interface live here, numbered `UX-1` upwards —
 | UX-18 | Red is for a wrong flower; a square that is already settled flashes amber instead                                                                         |
 | UX-19 | Nothing the game opens sits under a phone's own bars: menus hang from the row that opened them, and anything docked to the foot clears the home indicator |
 | UX-20 | The board fits the phone it is drawn on, in every browser: no column of an 8×8 falls off the side of the screen                                           |
+| UX-21 | Nothing the game opens zooms a phone into it, and pinch zoom stays available                                                                              |
 
 ## Input
 
@@ -211,6 +212,15 @@ it: the hint panel, the toast, the developer menu and the page's own bottom padd
 to zero on every device with no inset to report, which is why the browser suite cannot assert it
 — Chromium in a headless run has no home indicator — and the reasoning above is the only argument
 for it.
+
+**A field whose text is under 16px zooms the phone into it (UX-21).** Mobile Safari scales the
+viewport to any field it focuses whose text is smaller than that, and it does not scale back when
+the field is blurred. The help dialog opens with `showModal`, which focuses the first field in it
+— the code field — so a 15px field zoomed the page the moment the dialog opened, and the player
+was left on a magnified board with the rules half off the screen. The code field is 16px, and any
+field added later must be. The other cure is `maximum-scale=1` on the viewport meta, and we do
+not take it: it stops the zoom by taking pinch zoom away from everyone, which is the one gesture
+a player has for reading a board that is too small.
 
 ## The chrome across the top (UX-13)
 

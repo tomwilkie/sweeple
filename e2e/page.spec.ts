@@ -382,3 +382,36 @@ test.describe('the clock (UX-12)', () => {
     expect(await page.locator('#status').innerText()).toBe(stopped);
   });
 });
+
+test.describe('the help dialog on a phone (UX-21)', () => {
+  test('carries no field small enough for a phone to zoom to', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    await page.getByRole('button', { name: 'How to play' }).click();
+    await expect(page.locator('#help')).toBeVisible();
+
+    // Mobile Safari zooms the viewport to a field it focuses whose text is under 16px, and a
+    // modal dialog focuses its first field as it opens. Chromium does not zoom, so the check
+    // is on the size that provokes it rather than on the scale that would follow.
+    const fields = page.locator('#help input, #help select, #help textarea');
+    expect(await fields.count()).toBeGreaterThan(0);
+
+    for (const field of await fields.all()) {
+      const size = await field.evaluate((element) =>
+        Number.parseFloat(getComputedStyle(element).fontSize),
+      );
+      expect(size).toBeGreaterThanOrEqual(16);
+    }
+  });
+
+  test('fits the width of the viewport it opens over', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await BoardPage.open(page, EASY);
+
+    await page.getByRole('button', { name: 'How to play' }).click();
+    const box = (await page.locator('#help').boundingBox())!;
+
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  });
+});

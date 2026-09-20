@@ -47,7 +47,9 @@
   border: 1px solid var(--edge-strong);
   border-radius: 8px;
   font: inherit;
-  font-size: 15px;
+  /* 16px is a floor, not a taste (UX-21): mobile Safari zooms the viewport to any field it
+     focuses whose text is smaller, and the dialog focuses this one as it opens. */
+  font-size: 16px;
   color: var(--ink);
 }
 

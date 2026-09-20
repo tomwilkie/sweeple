@@ -349,6 +349,72 @@ test.describe('two players on one board', () => {
     await second.close();
   });
 
+  test('plants a flower on the board a rematch moved to (PLAY-10)', async ({ browser }) => {
+    // Two boards, and a count-in on each: this one buys its five seconds twice over.
+    test.slow();
+
+    const room = nextRoom();
+    const first = await browser.newContext();
+    const second = await browser.newContext();
+    const one = await seat(first, 'easy-1', room);
+    const two = await seat(second, 'easy-1', room);
+
+    await countedIn(one);
+    await countedIn(two);
+
+    // The first board is played out, so the room's log is not empty when it ends. The
+    // sequence numbers in that log are that room's own, and a rematch is a different room
+    // whose log starts again at zero.
+    for (const empty of one.empties().slice(0, 3)) await one.plantWithKeys(empty);
+    await expect(one.page.locator('#finish')).toBeVisible();
+    await expect(two.page.locator('#finish')).toBeVisible();
+
+    await one.openShareMenu();
+    await one.page.getByRole('menuitem', { name: /Rematch/ }).click();
+
+    const where = async (board: BoardPage) => board.page.evaluate(() => window.location.hash);
+    await expect.poll(() => where(one), { timeout: 20_000 }).not.toContain('easy-1/');
+    await expect.poll(() => where(two), { timeout: 20_000 }).toBe(await where(one));
+
+    // The board the rematch landed on, rebuilt from its code the way every other spec does.
+    const next = (await where(one)).replace(/^#/, '').split('/')[0]!;
+    const parsed = parseCode(next)!;
+    const puzzle = generate(parsed.level, parsed.seed)!;
+    const flower = puzzle.cells.findIndex(
+      (cell, index) => cell.kind === 'square' && puzzle.solution[index] === true,
+    );
+
+    // A board with nothing marked on it is the new one; the one they left carries the three
+    // crosses that ended it.
+    const untouched = async (board: BoardPage) =>
+      board.page.evaluate(() => {
+        const grid = document.querySelector('#board');
+        return (
+          grid !== null && grid.querySelectorAll('[data-mark]:not([data-mark="none"])').length === 0
+        );
+      });
+    await expect.poll(() => untouched(one), { timeout: 25_000 }).toBe(true);
+    await expect.poll(() => untouched(two), { timeout: 25_000 }).toBe(true);
+
+    // And a double-click plants on it — on the board, not only in the numbers beside it.
+    await one.page.locator(`#board [data-index="${flower}"]`).dblclick();
+    await expect(one.page.locator(`#board [data-index="${flower}"]`)).toHaveAttribute(
+      'data-mark',
+      'flower',
+    );
+    await expect(one.page.locator(`#board [data-index="${flower}"]`)).toHaveAttribute(
+      'data-owner',
+      'you',
+    );
+    await expect(two.page.locator(`#board [data-index="${flower}"]`)).toHaveAttribute(
+      'data-owner',
+      'them',
+    );
+
+    await first.close();
+    await second.close();
+  });
+
   test('comes back into the same match after a reload, replaying nothing (UX-6)', async ({
     browser,
   }) => {

@@ -145,7 +145,7 @@ export function App() {
   // what makes `theirs` a verdict rather than a flower lifted off the screen.
   useEffect(() => {
     if (match === null || match.seat === null) return;
-    blooms.offer(match.events, match.seat, match.caughtUpTo, {
+    blooms.offer(match.events, match.seat, match.caughtUpTo, match.relayRoom, {
       land: applyEvent,
       reducedMotion,
     });

@@ -15,6 +15,8 @@ export const BLOOM_GAP_MS = 80;
 
 export class OpponentBlooms {
   #blooms: Blooms = NO_BLOOMS;
+  /** The room of the relay's that minted the sequence numbers in `#blooms`. */
+  #relayRoom: string | null = null;
   #listeners = new Set<() => void>();
   #timer: ReturnType<typeof setInterval> | null = null;
 
@@ -29,13 +31,28 @@ export class OpponentBlooms {
    *
    * The callback comes in here rather than being assigned from outside, because a field the
    * caller writes is a field React's rules will not let a component write during a render.
+   *
+   * @param relayRoom the room of the relay's the batch came out of (`roomPath`).
    */
   offer(
     events: readonly Event[],
     mine: Seat,
     caughtUpTo: number,
+    relayRoom: string | null,
     how: { land: (event: Event) => void; reducedMotion: boolean },
   ): void {
+    // **A sequence number belongs to the room that minted it**, and a rematch is a different
+    // room of the relay's whose log starts again at zero (PLAY-10). So a batch from a room
+    // this queue has not been offered before starts a queue of its own, high-water mark and
+    // all. Carried over, every flower of the new room's first round sits at or below the mark
+    // the last room left behind, is taken for one already seen, and is dropped: planted in
+    // the relay's log and never drawn on either board.
+    if (relayRoom !== this.#relayRoom) {
+      this.#relayRoom = relayRoom;
+      this.#blooms = NO_BLOOMS;
+      this.#stopClock();
+    }
+
     this.#land = how.land;
     this.#reducedMotion = how.reducedMotion;
 

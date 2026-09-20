@@ -474,6 +474,19 @@ shape on the way in (`isGridCode`) and parsed properly by the client before it r
 fragment, because it is the one thing a client says that the relay hands to the other player
 verbatim.
 
+**A sequence number belongs to the room that minted it, so everything counted in one is keyed by
+`roomPath`.** This was got wrong first, and the shape of it is worth keeping. `useMatch` held one
+reducer state for the life of the page and `OpponentBlooms` one queue, so a rematch's `welcome`
+was folded into the room that had just ended: the old log's events stayed in `events`, its
+highest number stayed as the catch-up mark and as the bloom queue's high-water mark, and the
+concession that ended it stayed beside them. The new room's log starts again at zero, so the
+board a rematch landed on read its own first round as a backlog it had already seen and drew none
+of it. What a player saw was a double-click that planted nothing: the claim went to the relay,
+the relay appended it, and the flower appeared on neither screen. Every message the socket
+delivers is stamped with the room it came from, and a message from a room the state is not
+already holding starts that state from nothing; the bloom queue starts a queue of its own the
+same way, dropping whatever was still waiting for the board they left.
+
 ## Stepping an action back (ARCH-6)
 
 A hidden developer menu takes the game back one dispatch at a time, so a bug can be caught on the

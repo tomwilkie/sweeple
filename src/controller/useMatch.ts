@@ -7,10 +7,18 @@
  */
 import { useCallback, useEffect, useMemo, useReducer, useSyncExternalStore } from 'react';
 import { matchOpen } from '../model/match.ts';
+import { roomPath } from '../model/wire.ts';
 import type { ClientMessage, Conceded, Event, Pause, Seat, ServerMessage } from '../model/wire.ts';
 import { MatchSocket, playerId, relayUrl, type Connection } from './matchSocket.ts';
 
 export interface MatchState {
+  /**
+   * The room of the relay's this state was folded out of — the board code and the room code
+   * together (`roomPath`), not the room code a player shares. It is here because **a log's
+   * sequence numbers belong to the room that minted them**, and everything below is counted
+   * in them.
+   */
+  readonly relayRoom: string | null;
   readonly seat: Seat | null;
   readonly seats: readonly Seat[];
   readonly events: readonly Event[];
@@ -22,7 +30,8 @@ export interface MatchState {
   readonly connection: Connection;
 }
 
-const NOTHING: MatchState = {
+export const NOTHING: MatchState = {
+  relayRoom: null,
   seat: null,
   seats: [],
   events: [],
@@ -33,8 +42,9 @@ const NOTHING: MatchState = {
   connection: 'connecting',
 };
 
-type Arrival =
-  { kind: 'message'; message: ServerMessage } | { kind: 'connection'; state: Connection };
+type Arrival = { relayRoom: string } & (
+  { kind: 'message'; message: ServerMessage } | { kind: 'connection'; state: Connection }
+);
 
 function merge(state: MatchState, events: readonly Event[]): readonly Event[] {
   const byNumber = new Map(state.events.map((event) => [event.seq, event]));
@@ -42,7 +52,16 @@ function merge(state: MatchState, events: readonly Event[]): readonly Event[] {
   return [...byNumber.values()].sort((a, b) => a.seq - b.seq);
 }
 
-function matchReducer(state: MatchState, arrival: Arrival): MatchState {
+export function matchReducer(held: MatchState, arrival: Arrival): MatchState {
+  // **A rematch is a different room of the relay's** (PLAY-10), and its log starts again at
+  // sequence zero. So anything arriving from a room this state is not already holding starts
+  // from nothing rather than being folded into the last room's log: merged in, the old log's
+  // events stay in `events` and its highest sequence number stays in `caughtUpTo`, and the new
+  // room's first round is read as a backlog already seen. The concession that ended the last
+  // board would carry over the same way, and end the new one before it was played.
+  const state =
+    held.relayRoom === arrival.relayRoom ? held : { ...NOTHING, relayRoom: arrival.relayRoom };
+
   if (arrival.kind === 'connection') return { ...state, connection: arrival.state };
 
   const message = arrival.message;
@@ -97,14 +116,20 @@ export function useMatch(
     return relayUrl(room, code, playerId(room, store), import.meta.env.VITE_RELAY_URL);
   }, [code, room, store]);
 
+  // Which room of the relay's the socket below is on, stamped on everything it delivers so
+  // that the reducer can tell one room's log from the next.
+  const relayRoom = code === null || room === null ? null : roomPath(code, room);
+
   const socket = useMemo(() => {
-    if (url === null) return null;
+    if (url === null || relayRoom === null) return null;
     return new MatchSocket({
       url,
-      onMessage: (message) => arrived({ kind: 'message', message }),
-      onConnection: (connection) => arrived({ kind: 'connection', state: connection }),
+      onMessage: (message) => arrived({ kind: 'message', relayRoom, message }),
+      onConnection: (connection) => arrived({ kind: 'connection', relayRoom, state: connection }),
     });
-  }, [url]);
+    // The address and the room are both the board code and the room code, so they move
+    // together: this is one socket a room, not two.
+  }, [url, relayRoom]);
 
   useEffect(() => () => socket?.close(), [socket]);
 

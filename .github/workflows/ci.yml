@@ -37,7 +37,10 @@ jobs:
 
   e2e:
     name: Browser tests
-    runs-on: ubuntu-latest
+    # Named, not `ubuntu-latest`: `playwright install --with-deps` refuses an OS its Playwright
+    # does not know, and the label moved to 26.04 under a Playwright that knew only 24.04. The
+    # image and `@playwright/test` move together; see "Dependencies" in docs/design/workflow.md.
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6

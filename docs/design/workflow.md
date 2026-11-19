@@ -291,8 +291,8 @@ Each gets the full check suite and no preview.
 The versions are Squiggle GB's, taken as they stand on the day this record is written so the two
 projects can be kept in step by the same bot: React 19, Vite 8, Vitest 5 with the matching
 `@vitest/coverage-v8`, ESLint 10 with `typescript-eslint` 8, Prettier 3, wrangler 4, Playwright
-1.56.1 and TypeScript `~6.0.3`. Four of those are not free to move on their own, and the config
-says so where somebody changing it looks:
+1.56.1 and TypeScript `~6.0.3`; Playwright has since moved, for the reason below. Four of those
+are not free to move on their own, and the config says so where somebody changing it looks:
 
 - **The runtime is the LTS, Node 24**, not the newest release. Squiggle GB tried Node 26 and
   `npx playwright install --with-deps chromium` hung twice in the same place, so the runtime
@@ -301,9 +301,14 @@ says so where somebody changing it looks:
 - **`@vitest/coverage-v8`** is released with `vitest` and its peer range is that exact major, so
   the two go up together or neither does.
 - **TypeScript stays earlier than 6.1** while typescript-eslint's peer range does.
-- **`@playwright/test` matches the Chromium in the dev environment**, at `/opt/pw-browsers`, so
-  moving it means installing a browser to match rather than editing a number. Never run
-  `playwright install` in that environment.
+- **`@playwright/test` and the `e2e` job's runner image move together.** `playwright install
+--with-deps` refuses an OS its Playwright does not know, and `ubuntu-latest` moved to Ubuntu
+  26.04 in November 2026 under a Playwright pinned at 1.56.1: the same commit passed on a pull
+  request and failed on `main` five days later. The job now names its image, `ubuntu-26.04`, and
+  Playwright is 1.65.1 to match it; a bump to either is checked against the other, which is why
+  Dependabot leaves Playwright alone. Playwright was first pinned to match the Chromium in the
+  dev environment, at `/opt/pw-browsers`; that browser no longer matches, so the browser suite
+  there needs one installed for 1.65.1 before it can run.
 
 ## Claude in an issue (WF-4)
 

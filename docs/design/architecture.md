@@ -122,7 +122,13 @@ outside.
   reducer owns it and `hintView` turns it into what is drawn.
 - `useCountdown` was to have owned the count-in. `countdownUntil` is in `GameState` for the same
   reason the hint is, and what is left is one `countdown` action and one reading of the wall
-  clock.
+  clock. The action is dispatched from a layout effect, not an effect. The render that learns
+  the match is open has nothing to hide the board behind until the dispatch lands, and an effect
+  runs after that render is painted, so the board was in the page for one frame before every
+  count. Playwright 1.56 sampled past that frame; 1.65 caught it in the rejoin spec, whose
+  wait for the board was satisfied by the flash and whose next assertion then ran out under the
+  count. A layout effect runs before the paint and its re-render is flushed in the same task, so
+  nothing in the page or watching it can see the board ahead of the count (PLAY-8).
 - `useOpponentBloom` was to have wrapped the bloom queue. `opponentBlooms.ts` already exposes
   `subscribe` and `getSnapshot`, which is exactly what `useSyncExternalStore` takes, so the App
   calls it directly rather than through a hook that would only pass the two along.

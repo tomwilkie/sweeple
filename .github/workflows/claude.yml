@@ -51,7 +51,7 @@ jobs:
       # commands in "Before committing" have something to run against.
       - name: Set up Node
         if: env.CREDENTIALLED != ''
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm

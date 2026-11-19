@@ -154,8 +154,11 @@ Every one of these bit Squiggle GB, and the same tooling is here.
   function-form replacements and asserts no leftover references survive.
 - **TypeScript is pinned to `~6.0.3`** because typescript-eslint's peer range stops earlier than
   6.1.
-- **Playwright is pinned to 1.56.1** to match the Chromium in the dev environment; browsers are
-  at `/opt/pw-browsers`, so never run `playwright install` here.
+- **Playwright and the e2e runner image are pinned together**, at 1.65.1 and `ubuntu-26.04`:
+  `playwright install --with-deps` refuses an OS its Playwright does not know, and
+  `ubuntu-latest` moved underneath the old pin. Move one and check the other. The dev
+  environment's browsers are at `/opt/pw-browsers`, so never run `playwright install` there
+  without meaning to.
 - **The e2e web server must bind explicitly.** `vite preview` with no `--host` binds whatever
   `localhost` resolves to first, which on an IPv6-first CI image is `::1` alone, while Playwright
   polls `127.0.0.1` — a silent 180-second timeout with no test ever running. The webServer command

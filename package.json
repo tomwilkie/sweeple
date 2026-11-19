@@ -20,8 +20,8 @@
     "screenshot": "SWEEPLE_SCREENSHOT=1 playwright test screenshot --project=desktop"
   },
   "dependencies": {
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261110.1",

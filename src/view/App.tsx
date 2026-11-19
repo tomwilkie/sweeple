@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import styles from './App.module.css';
 import { Actions } from './Actions.tsx';
 import { Board } from './Board.tsx';
@@ -313,8 +321,13 @@ export function App() {
   // local to each screen and deliberately not relayed: each counts on its own clock from the
   // moment it hears the news, which costs exactness and buys a protocol that is a log of
   // flowers and pauses rather than a clock synchroniser.
+  //
+  // A layout effect, not an effect: the render that learns the match is open has nothing to
+  // hide the board behind until this dispatch lands, and an effect runs after that render has
+  // been painted. A layout effect runs before, and the re-render it causes is flushed in the
+  // same task, so the board is never in the page ahead of its count (PLAY-8).
   const countable = inMatch && !waiting && pause === null && !finishedByRelay;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!countable) return;
     dispatch({ type: 'countdown', until: Date.now() + COUNTDOWN_MS });
   }, [dispatch, countable]);

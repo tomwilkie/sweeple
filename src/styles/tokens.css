@@ -20,7 +20,7 @@
 
   --ink: #2f2a22;
   --ink-soft: #6d6353;
-  --ink-faint: #9a8f7c;
+  --ink-faint: #786d5a;
 
   --accent: #2f6b3d;
   --accent-soft: #6ea87c;
@@ -35,6 +35,9 @@
   --wrong-wash: #f6dedb;
   --settled: #c98a1e;
   --settled-wash: #f8ebd2;
+  /* The readout's amber: a deeper cut of `--settled`, because the wash's hue reads at 2.6:1 as
+     a word on the paper and a word needs 4.5:1 (UX-24). */
+  --settled-ink: #8a5f10;
 
   --shadow: rgb(47 42 34 / 12%);
 
@@ -68,7 +71,7 @@
 
     --ink: #efe8d8;
     --ink-soft: #b3aa96;
-    --ink-faint: #7d7563;
+    --ink-faint: #938a77;
 
     --accent: #79c08c;
     --accent-soft: #3f7a50;
@@ -83,6 +86,7 @@
     --wrong-wash: #3a1f1c;
     --settled: #e0a83f;
     --settled-wash: #362a14;
+    --settled-ink: #e0a83f;
 
     --shadow: rgb(0 0 0 / 45%);
 
@@ -100,7 +104,7 @@
 
   --ink: #efe8d8;
   --ink-soft: #b3aa96;
-  --ink-faint: #7d7563;
+  --ink-faint: #938a77;
 
   --accent: #79c08c;
   --accent-soft: #3f7a50;
@@ -115,6 +119,7 @@
   --wrong-wash: #3a1f1c;
   --settled: #e0a83f;
   --settled-wash: #362a14;
+  --settled-ink: #e0a83f;
 
   --shadow: rgb(0 0 0 / 45%);
 

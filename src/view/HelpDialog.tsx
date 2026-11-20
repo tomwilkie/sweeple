@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './HelpDialog.module.css';
+import { REFUSED_CODE } from './messages.ts';
 
 export interface HelpDialogProps {
   readonly open: boolean;
@@ -67,6 +68,7 @@ export function HelpDialog({ open, onClose, code, onOpenCode }: HelpDialogProps)
             placeholder="Open a board by its code"
             aria-label="Open a board by its code"
             aria-invalid={refused}
+            {...(refused ? { 'aria-describedby': 'code-refused' } : {})}
             onChange={(event) => {
               setTyped(event.target.value);
               setRefused(false);
@@ -76,6 +78,11 @@ export function HelpDialog({ open, onClose, code, onOpenCode }: HelpDialogProps)
             Open
           </button>
         </form>
+        {refused ? (
+          <p className={styles.refused} id="code-refused" role="alert">
+            {REFUSED_CODE}
+          </p>
+        ) : null}
 
         <button type="button" className={styles.close} onClick={onClose}>
           Close

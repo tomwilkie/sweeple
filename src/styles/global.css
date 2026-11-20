@@ -27,6 +27,12 @@ button {
   cursor: pointer;
 }
 
+/* Every button presses. Hover was the only feedback a pointer got and a phone has no hover, so
+   one rule darkens every button on the page while it is held, whichever colour it wears. */
+button:active:not(:disabled) {
+  filter: brightness(0.93);
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

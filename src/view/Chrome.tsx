@@ -9,11 +9,45 @@ import type { ThemeChoice } from '../controller/useTheme.ts';
  * The toggle is its glyph and nothing else, as it is in Squiggle GB: the words go to the
  * tooltip and to the accessible name, where they cost the row no width (UX-4).
  */
-const THEME_LABELS: Record<ThemeChoice, { readonly icon: string; readonly says: string }> = {
-  system: { icon: '◐', says: 'Theme: follows your device' },
-  light: { icon: '☀', says: 'Theme: light' },
-  dark: { icon: '☾', says: 'Theme: dark' },
+const THEME_LABELS: Record<ThemeChoice, string> = {
+  system: 'Theme: follows your device',
+  light: 'Theme: light',
+  dark: 'Theme: dark',
 };
+
+/**
+ * The glyph, drawn rather than typed: a half-filled disc while the theme follows the device, a
+ * sun for light and a moon for dark. A character would come from whichever fallback font has
+ * it, in a weight that is not Archivo's, and ☀ renders as an emoji on some platforms.
+ */
+function ThemeGlyph({ choice }: { readonly choice: ThemeChoice }) {
+  return (
+    <svg
+      className={styles.glyph}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      data-icon={choice}
+      aria-hidden="true"
+    >
+      {choice === 'system' ? (
+        <>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none" />
+        </>
+      ) : choice === 'light' ? (
+        <>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </>
+      ) : (
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="currentColor" stroke="none" />
+      )}
+    </svg>
+  );
+}
 
 /** One item of a menu: a name, and a second line saying what it offers. */
 function Item({
@@ -104,7 +138,7 @@ export interface ChromeProps {
 }
 
 export function Chrome(props: ChromeProps) {
-  const { icon: themeIcon, says: themeSays } = THEME_LABELS[props.theme];
+  const themeSays = THEME_LABELS[props.theme];
 
   return (
     <header className={styles.chrome}>
@@ -165,11 +199,11 @@ export function Chrome(props: ChromeProps) {
           className={`${styles.control} ${styles.icon}`}
           id="theme"
           data-theme-choice={props.theme}
-          title={`${themeSays} — click to change`}
+          title={themeSays}
           aria-label={themeSays}
           onClick={props.onTheme}
         >
-          {themeIcon}
+          <ThemeGlyph choice={props.theme} />
         </button>
       </nav>
     </header>

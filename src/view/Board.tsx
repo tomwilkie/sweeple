@@ -69,6 +69,7 @@ const Tile = memo(function Tile(props: TileProps) {
   return (
     <div
       className={styles.tile}
+      id={`square-${props.index}`}
       data-index={props.index}
       data-kind={props.kind}
       {...(props.value === null ? {} : { 'data-value': props.value })}
@@ -139,6 +140,49 @@ export function Board({
 }: BoardProps) {
   const ghosts = new Map(hint?.targets.map(({ index, mark }) => [index, mark]) ?? []);
   const hintClues = new Set(hint?.clues ?? []);
+  const size = puzzle.size;
+
+  const tile = (index: number) => {
+    const cell = puzzle.cells[index]!;
+    const kind = cell.kind;
+    const value = cell.kind === 'clue' ? cell.value : null;
+    const mark = state.marks[index] ?? 'unknown';
+    const ghost = mark === 'unknown' ? (ghosts.get(index) ?? null) : null;
+    // Their working shows through only where the square is still blank on your board:
+    // your own mark and a hint's ghost both sit on top of it (PLAY-5).
+    const theirs =
+      kind === 'square' && mark === 'unknown' && ghost === null
+        ? (theirMarks[index] ?? null)
+        : null;
+
+    return (
+      <Tile
+        key={index}
+        index={index}
+        kind={kind}
+        value={value}
+        done={cell.kind === 'clue' && clueIsDone(puzzle, state, index)}
+        mark={mark}
+        owner={state.owners[index] ?? null}
+        flash={flash?.index === index ? flash.kind : null}
+        hint={
+          hintClues.has(index)
+            ? 'clue'
+            : hint?.pivot === index
+              ? 'pivot'
+              : ghost !== null
+                ? 'target'
+                : null
+        }
+        ghost={ghost}
+        theirs={theirs}
+        bloom={bloom === index}
+        cursor={cursor === index}
+        diagonal={Math.floor(index / size) + (index % size)}
+        label={labelFor(kind, value, mark, theirs)}
+      />
+    );
+  };
 
   return (
     <div
@@ -146,54 +190,25 @@ export function Board({
       id="board"
       role="grid"
       aria-label="The board"
-      data-size={puzzle.size}
+      // The board takes focus itself and names the tile under the keyboard's cursor, so the
+      // cursor the arrows move is the cursor a screen reader follows (UX-16).
+      tabIndex={0}
+      {...(cursor === null ? {} : { 'aria-activedescendant': `square-${cursor}` })}
+      data-size={size}
       data-cleared={String(cleared)}
       // `minmax(0, 1fr)` rather than `1fr`: a bare `1fr` is `minmax(auto, 1fr)`, and that
       // `auto` lets a tile's own content set a floor under its track. Eight tracks that each
       // refuse to go below their content are eight tracks wider than the board holding them.
-      style={{ gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))` }}
+      style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
       {...handlers}
     >
-      {puzzle.cells.map((cell, index) => {
-        const kind = cell.kind;
-        const value = cell.kind === 'clue' ? cell.value : null;
-        const mark = state.marks[index] ?? 'unknown';
-        const ghost = mark === 'unknown' ? (ghosts.get(index) ?? null) : null;
-        // Their working shows through only where the square is still blank on your board:
-        // your own mark and a hint's ghost both sit on top of it (PLAY-5).
-        const theirs =
-          kind === 'square' && mark === 'unknown' && ghost === null
-            ? (theirMarks[index] ?? null)
-            : null;
-
-        return (
-          <Tile
-            key={index}
-            index={index}
-            kind={kind}
-            value={value}
-            done={cell.kind === 'clue' && clueIsDone(puzzle, state, index)}
-            mark={mark}
-            owner={state.owners[index] ?? null}
-            flash={flash?.index === index ? flash.kind : null}
-            hint={
-              hintClues.has(index)
-                ? 'clue'
-                : hint?.pivot === index
-                  ? 'pivot'
-                  : ghost !== null
-                    ? 'target'
-                    : null
-            }
-            ghost={ghost}
-            theirs={theirs}
-            bloom={bloom === index}
-            cursor={cursor === index}
-            diagonal={Math.floor(index / puzzle.size) + (index % puzzle.size)}
-            label={labelFor(kind, value, mark, theirs)}
-          />
-        );
-      })}
+      {/* Rows for the screen reader, which a grid of cells without them cannot place; they
+          are `display: contents`, so the tiles stay items of the board's own grid. */}
+      {Array.from({ length: size }, (_, row) => (
+        <div key={row} role="row" className={styles.row}>
+          {Array.from({ length: size }, (_, column) => tile(row * size + column))}
+        </div>
+      ))}
     </div>
   );
 }

@@ -219,17 +219,18 @@ test.describe('the theme (UX-4)', () => {
     await BoardPage.open(page, EASY);
     const toggle = page.locator('#theme');
 
-    // The words are the accessible name and the tooltip; the button itself is one character,
-    // so the control costs the row no more width in one state than in another.
-    for (const [choice, icon, says] of [
-      ['system', '◐', 'Theme: follows your device'],
-      ['light', '☀', 'Theme: light'],
-      ['dark', '☾', 'Theme: dark'],
+    // The words are the accessible name and the tooltip; the button itself is one drawn
+    // glyph, so the control costs the row no more width in one state than in another.
+    for (const [choice, says] of [
+      ['system', 'Theme: follows your device'],
+      ['light', 'Theme: light'],
+      ['dark', 'Theme: dark'],
     ] as const) {
       await expect(toggle).toHaveAttribute('data-theme-choice', choice);
-      await expect(toggle).toHaveText(icon);
+      await expect(toggle.locator('svg')).toHaveAttribute('data-icon', choice);
+      await expect(toggle).toHaveText('');
       await expect(toggle).toHaveAttribute('aria-label', says);
-      await expect(toggle).toHaveAttribute('title', `${says} — click to change`);
+      await expect(toggle).toHaveAttribute('title', says);
       await toggle.click();
     }
   });
@@ -312,7 +313,14 @@ test.describe('sharing and opening a board (UX-3)', () => {
     await page.locator('#help').getByRole('button', { name: 'Open' }).click();
 
     await expect(page.locator('#code-field')).toHaveAttribute('aria-invalid', 'true');
+    // And says so where it was typed, since `aria-invalid` alone is a refusal nobody sighted
+    // can see.
+    await expect(page.locator('#code-refused')).toContainText('not a board code');
     await expect.poll(() => page.evaluate(() => window.location.hash)).toBe(`#${EASY}`);
+
+    // Typing again takes the refusal back.
+    await page.locator('#code-field').fill('medium-ya');
+    await expect(page.locator('#code-refused')).toHaveCount(0);
   });
 });
 

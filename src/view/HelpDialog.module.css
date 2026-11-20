@@ -53,6 +53,18 @@
   color: var(--ink);
 }
 
+.input[aria-invalid='true'] {
+  border-color: var(--wrong);
+}
+
+/* The refusal, next to the field it refuses: `aria-invalid` alone was a refusal nobody sighted
+   could see. */
+.refused {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--wrong);
+}
+
 .label {
   display: block;
   margin: 0 0 4px;

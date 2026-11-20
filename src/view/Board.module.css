@@ -44,11 +44,25 @@
   cursor: default;
 }
 
+/* A faded clue flattens into the board rather than going translucent: its fill drops to the
+   board's own paper, its edge to the lighter rule, and its number to the soft ink, which reads
+   at 4.8:1. At 55% opacity the one clue a player can tap read at 1.6:1 and looked like the
+   disabled thing on the screen (UX-24). */
 .tile[data-kind='clue'][data-done='true'] {
-  color: var(--ink-faint);
-  opacity: 0.55;
+  background: var(--paper-sunk);
+  border-color: var(--edge);
+  color: var(--ink-soft);
   cursor: pointer;
-  transition: opacity 400ms ease;
+  transition:
+    background-color 400ms ease,
+    border-color 400ms ease,
+    color 400ms ease;
+}
+
+/* A row of the grid to a screen reader, and nothing to the layout: the tiles stay items of
+   the board's own grid. */
+.row {
+  display: contents;
 }
 
 .tile[data-cursor='true'] {

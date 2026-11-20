@@ -97,7 +97,7 @@ A dropped connection is not a lost game: a phone that locks, or a reload, comes 
 same match with the same flowers. There are no hints in a match — the other player's flowers are
 the help you get.
 
-The ◐ button cycles the theme between following your device, light and dark. The board plays
+The theme button cycles between following your device, light and dark. The board plays
 from the keyboard too: arrows move, Space crosses, Enter plants.
 
 ## Where it stands

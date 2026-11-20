@@ -36,9 +36,18 @@ export function useKeys(
     if (!active) return;
 
     const onKey = (event: KeyboardEvent) => {
+      // The board's keys are the page's own, and a focused control keeps its keys: Enter on
+      // **Hint** presses Hint and plants nothing. Exempting fields alone, as this did at
+      // first, let an arrow key put the cursor on the board and every button's Enter
+      // thereafter plant a flower under it.
       const target = event.target as HTMLElement | null;
-      // A dialog's own field and the page's buttons keep their keys.
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (
+        target !== null &&
+        target !== document.body &&
+        target.closest('button, a, input, textarea, select, [role="menu"], dialog') !== null
+      ) {
+        return;
+      }
 
       switch (event.key) {
         case 'ArrowUp':

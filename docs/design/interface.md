@@ -73,6 +73,15 @@ anybody who prefers a letter. The cursor is drawn only after the keyboard has be
 pointer player never sees it. This is worth having for its own sake, and it is also what lets a
 browser spec plant a flower without timing a double-tap.
 
+**The board's keys are the page's own, and a focused control keeps its keys.** The handler
+exempted fields alone at first, so once an arrow key had put the cursor on the board, Enter on
+any button planted a flower under the cursor and swallowed the press: a keyboard player who had
+used the arrows could not reach **Hint**, **Pause** or **Give up**, and could lose a life trying.
+A key that lands on a button, a link, a field, a menu or the help dialog is left to it. The
+browser test was written first and failed against that code: it puts the cursor on a flower,
+presses Enter on **Hint** and Space on **Pause**, and requires the hint and the pause rather than
+a flower.
+
 **The verdicts are distinct, and one classification decides everything downstream.** A plant
 comes to one of five things — planted, wrong, settled (a flower already stands there), theirs
 (the relay says the other player got there first) or refused (a clue tile, a paused board, a

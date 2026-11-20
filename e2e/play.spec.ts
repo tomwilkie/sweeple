@@ -51,6 +51,32 @@ test.describe('playing a board', () => {
     await expect(board.tile(board.flowers()[0]!)).toHaveAttribute('data-mark', 'flower');
   });
 
+  test('a focused button keeps Enter and Space once the cursor is on the board (UX-16)', async ({
+    page,
+  }) => {
+    // The bug this covers: the board's key handler exempted fields alone, so once an arrow
+    // key had put the cursor on the board, Enter on any button planted a flower under the
+    // cursor and swallowed the press. A keyboard player who had used the arrows could not
+    // reach Hint, Pause or Give up, and could lose a life trying.
+    const board = await BoardPage.open(page, EASY);
+    const flower = board.flowers()[0]!;
+    await board.moveCursorTo(flower);
+
+    await page.locator('#hint-action').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#hint')).toBeVisible();
+    await expect(board.tile(flower)).toHaveAttribute('data-mark', 'none');
+
+    await page.locator('#hint-close').click();
+    await page.locator('#pause').focus();
+    await page.keyboard.press('Space');
+    await expect(page.locator('#paused')).toBeVisible();
+
+    await page.locator('#resume').click();
+    await board.settled();
+    await expect(board.tile(flower)).toHaveAttribute('data-mark', 'none');
+  });
+
   test('a wrong flower costs a life, flashes red and becomes a cross (PLAY-3, UX-18)', async ({
     page,
   }) => {

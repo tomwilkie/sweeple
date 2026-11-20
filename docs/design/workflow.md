@@ -127,7 +127,7 @@ End-to-end tests (Playwright) run against a production build, over three project
 a phone viewport, plus a **match** project for the two-player specs — so the phone rules are
 checked where they apply rather than asserted about a resized desktop: the tap, the double-tap
 and the right-click (UX-1), a drag painting crosses and a fast drag missing none (UX-2), the
-keyboard (UX-16), a wrong flower costing a life and becoming a cross with the red flash and the
+keyboard, and a focused button keeping Enter and Space from the board (UX-16), a wrong flower costing a life and becoming a cross with the red flash and the
 amber one on a settled square (UX-18), a faded clue filling its blanks, a hint in both stages with
 its highlights on the board and gone afterwards (UX-15), the theme toggle, sharing, reload,
 starting a new board (PLAY-12), finishing one, giving one up, pausing one on your own and taking it

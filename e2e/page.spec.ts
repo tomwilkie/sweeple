@@ -98,6 +98,27 @@ test.describe('the chrome across the top (UX-13)', () => {
     );
   });
 
+  test('opens a menu on its first item and walks it with the arrows', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    await page.getByRole('button', { name: 'New game' }).click();
+    await expect(page.getByRole('menuitemradio', { name: /Easy/ })).toBeFocused();
+
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('menuitemradio', { name: /Medium/ })).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(page.getByRole('menuitemradio', { name: /Expert/ })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('menuitemradio', { name: /Easy/ })).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('menuitemradio', { name: /Expert/ })).toBeFocused();
+
+    // Enter chooses the focused level, and plants nothing on the board behind the menu.
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#new-game-menu')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toMatch(/^#expert-/);
+  });
+
   test('closes a menu on Escape and hands focus back to its trigger', async ({ page }) => {
     await BoardPage.open(page, EASY);
 
@@ -244,6 +265,32 @@ test.describe('the theme (UX-4)', () => {
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+});
+
+test.describe('text follows the browser’s text size (UX-25)', () => {
+  test('grows with the root font size and still fits the width', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+    const before = (await page.locator('#hint-action').boundingBox())!;
+
+    // What a reader's "larger text" setting does, which Playwright cannot set directly: every
+    // size on the page is in rem, so the root is the one knob.
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+
+    // The label doubles and the padding does not, so the button grows by less than two.
+    const after = (await page.locator('#hint-action').boundingBox())!;
+    expect(after.height).toBeGreaterThan(before.height * 1.3);
+
+    const controls = await page
+      .locator('nav button')
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+    // 2.25rem of a 32px root.
+    expect(Math.min(...controls)).toBeGreaterThanOrEqual(70);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 });
 
@@ -457,6 +504,17 @@ test.describe('the help dialog on a phone (UX-21)', () => {
       );
       expect(size).toBeGreaterThanOrEqual(16);
     }
+  });
+
+  test('opens on its heading rather than its field, so no keyboard rises over the rules', async ({
+    page,
+  }) => {
+    await BoardPage.open(page, EASY);
+
+    await page.getByRole('button', { name: 'How to play' }).click();
+
+    await expect(page.locator('#help h2')).toBeFocused();
+    await expect(page.locator('#code-field')).not.toBeFocused();
   });
 
   test('fits the width of the viewport it opens over', async ({ page }) => {

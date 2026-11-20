@@ -17,7 +17,7 @@
   background: var(--tile);
   border: 1px solid var(--edge-strong);
   border-radius: var(--radius);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--ink);
 }
@@ -41,7 +41,7 @@
 .readout {
   min-height: 1.4em;
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-soft);
 }
 

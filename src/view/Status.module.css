@@ -10,7 +10,7 @@
 .head {
   margin: 0;
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--ink-soft);
@@ -59,7 +59,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--ink-soft);
 }
 
@@ -91,8 +91,8 @@
 }
 
 .life {
-  width: 13px;
-  height: 13px;
+  width: 0.8125rem;
+  height: 0.8125rem;
 }
 
 .life[data-spent='true'] {
@@ -102,19 +102,19 @@
 .clock {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--ink-soft);
 }
 
 .cost {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-soft);
 }
 
 /* The relay's news is status, so it takes the soft ink rather than the faint (UX-24). */
 .note {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-soft);
 }

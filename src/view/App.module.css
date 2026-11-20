@@ -6,6 +6,14 @@
   gap: 16px;
 }
 
+/* The hint panel docks over the foot of the viewport, so while one is up the page keeps room
+   under its own content for the readout and the actions to be scrolled clear of it. The room
+   is the panel at its tallest — three lines of hint and its buttons — plus the gutter under it
+   (UX-15). */
+.page[data-hint-open='true'] {
+  padding-bottom: calc(40px + var(--safe-bottom) + var(--hint-room));
+}
+
 /* The board never spans the full width (UX-5). It takes every gesture that starts on it, so a
    board reaching both edges would leave nowhere to scroll from on a phone. */
 .play {
@@ -26,12 +34,12 @@
   border: 1px solid var(--edge);
   border-radius: var(--radius);
   color: var(--ink-soft);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .footer {
   margin-top: 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-faint);
   text-align: center;
 }
@@ -50,7 +58,7 @@
   background: var(--ink);
   border-radius: 999px;
   color: var(--paper);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 /* After Tim Holman's github-corners, recoloured from the tokens and positioned against the

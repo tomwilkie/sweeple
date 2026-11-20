@@ -195,6 +195,7 @@ test.describe('playing a board', () => {
     await page.keyboard.press('Escape');
 
     await page.locator('#give-up').click();
+    await page.locator('#give-up').click();
     await expect(page.locator('#status')).toContainText('Board revealed');
 
     await board.openShareMenu();
@@ -202,8 +203,17 @@ test.describe('playing a board', () => {
     await expect(page.getByRole('menuitem', { name: /Rematch/ })).toBeVisible();
   });
 
-  test('giving up ends the board and shows every flower (PLAY-15)', async ({ page }) => {
+  test('giving up asks twice, then ends the board and shows every flower (PLAY-15)', async ({
+    page,
+  }) => {
     const board = await BoardPage.open(page, EASY);
+
+    // The first press arms it and the label says what the second one does; the board is
+    // untouched until then (PLAY-6).
+    await page.locator('#give-up').click();
+    await expect(page.locator('#give-up')).toHaveAttribute('data-armed', 'true');
+    await expect(page.locator('#give-up')).toContainText('Reveal the board?');
+    await expect(page.locator('#status')).toHaveAttribute('data-status', 'playing');
 
     await page.locator('#give-up').click();
 
@@ -230,6 +240,22 @@ test.describe('a hint (UX-15)', () => {
 
     await expect(page.locator('#hint')).toHaveAttribute('data-stage', '2');
     await expect(page.locator('#board [data-hint="target"]')).not.toHaveCount(0);
+  });
+
+  test('leaves the readout clear of the docked panel', async ({ page }) => {
+    const board = await BoardPage.open(page, EASY);
+    await board.plantWithKeys(board.flowers()[0]!);
+
+    await page.locator('#hint-action').click();
+    await page.locator('#hint-next').click();
+
+    // The panel docks over the foot of the viewport, so the page keeps room under its content:
+    // scrolled to the foot, the line that says what the last plant came to ends above it.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const readout = (await page.locator('#readout').boundingBox())!;
+    const panel = (await page.locator('#hint').boundingBox())!;
+
+    expect(readout.y + readout.height).toBeLessThanOrEqual(panel.y);
   });
 
   test('takes its highlights with it when it is dismissed', async ({ page }) => {

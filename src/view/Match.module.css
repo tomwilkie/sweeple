@@ -13,14 +13,14 @@
 .head {
   margin: 0;
   font-family: var(--font-ui);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 700;
 }
 
 .line {
   margin: 0;
   max-width: 34em;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--ink-soft);
 }
 
@@ -31,7 +31,7 @@
   background: var(--tile);
   border: 1px solid var(--edge-strong);
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink);
   overflow-wrap: anywhere;
   user-select: all;
@@ -50,7 +50,7 @@
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   color: var(--accent);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
@@ -68,7 +68,7 @@
 /* One numeral where the board goes, set in the UI face (UX-14). */
 .count {
   font-family: var(--font-ui);
-  font-size: clamp(88px, 26vw, 128px);
+  font-size: clamp(5.5rem, 26vw, 8rem);
   font-weight: 700;
   line-height: 1;
   color: var(--accent);
@@ -119,13 +119,13 @@
 .verdict {
   margin: 0;
   font-family: var(--font-ui);
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.1;
 }
 
 .how {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-soft);
 }

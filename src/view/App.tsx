@@ -21,7 +21,7 @@ import { Paused } from './Paused.tsx';
 import { shareItemsFor, type ShareItem } from './shareMenu.ts';
 import { Status } from './Status.tsx';
 import { Waiting } from './Waiting.tsx';
-import { SENT, SHARE_LABELS, TAGLINE } from './messages.ts';
+import { ARMED_GIVE_UP, SENT, SHARE_LABELS, TAGLINE } from './messages.ts';
 import { formatCode, parseCode } from '../model/code.ts';
 import {
   COUNTDOWN_MS,
@@ -339,30 +339,27 @@ export function App() {
 
   const finished = progress?.finished ?? false;
 
-  // In a match the first press arms Give up and the label becomes "Concede the match?"; the
-  // second concedes. An armed button never outlives the moment it was pressed in, so a pause,
-  // a count and a board that has ended all disarm it (PLAY-6).
+  // The first press arms Give up and the label says what the second one does — "Concede the
+  // match?" in a match, "Reveal the board?" on your own — and the second does it (PLAY-6,
+  // PLAY-15). An armed button never outlives the moment it was pressed in, so a pause, a count
+  // and a board that has ended all disarm it.
   const [pressedGiveUp, setPressedGiveUp] = useState(false);
   // Derived rather than cleared in an effect: a pause, a count and a board that has ended all
   // disarm it by being true, and nothing has to remember to say so.
-  const armed = pressedGiveUp && pause === null && counting === 0 && !finished;
+  const armed = pressedGiveUp && pause === null && !soloPaused && counting === 0 && !finished;
 
   const onGiveUp = useCallback(() => {
-    if (!inMatch) {
-      dispatch({ type: 'giveUp', now: Date.now(), by: 'you' });
-      return;
-    }
     if (!armed) {
       setPressedGiveUp(true);
       return;
     }
+    setPressedGiveUp(false);
+    dispatch({ type: 'giveUp', now: Date.now(), by: 'you' });
     // A concession is the one client message that does not wait for the relay's answer: a
     // forfeit cannot be refused, and a client that needed leave to stop playing would be the
     // worse thing to ship (ARCH-5).
-    setPressedGiveUp(false);
-    dispatch({ type: 'giveUp', now: Date.now(), by: 'you' });
     match?.send({ type: 'concede' });
-  }, [armed, dispatch, inMatch, match]);
+  }, [armed, dispatch, match]);
 
   // The relay's own news is one short line in the panel once a match has started; the waiting
   // screen carries the same states in full while a match is short of a player.
@@ -431,7 +428,9 @@ export function App() {
     <>
       <GitHubCorner href={REPOSITORY} />
 
-      <div className={styles.page}>
+      {/* While a hint is docked at the foot, the page reserves room under its own content so
+          the readout and the actions can be scrolled clear of the panel (UX-15). */}
+      <div className={styles.page} data-hint-open={String(hint !== null)}>
         <Chrome
           level={loaded?.code.level ?? null}
           onNewGrid={onNewGrid}
@@ -533,7 +532,7 @@ export function App() {
                   }
             }
             giveUp={{
-              label: armed ? 'Concede the match?' : 'Give up',
+              label: armed ? ARMED_GIVE_UP[inMatch ? 'match' : 'solo'] : 'Give up',
               onPress: onGiveUp,
               armed,
               disabled: finished || soloPaused,

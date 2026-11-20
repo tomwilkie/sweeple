@@ -18,14 +18,14 @@
 .head {
   margin: 0 0 12px;
   font-family: var(--font-ui);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 700;
 }
 
 .rules {
   margin: 0 0 16px;
   padding-left: 20px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.55;
 }
 
@@ -47,9 +47,9 @@
   border: 1px solid var(--edge-strong);
   border-radius: 8px;
   font: inherit;
-  /* 16px is a floor, not a taste (UX-21): mobile Safari zooms the viewport to any field it
-     focuses whose text is smaller, and the dialog focuses this one as it opens. */
-  font-size: 16px;
+  /* 1rem (16px) is a floor, not a taste (UX-21): mobile Safari zooms the viewport to any field
+     it focuses whose text is smaller, and a tap focuses this one. */
+  font-size: 1rem;
   color: var(--ink);
 }
 
@@ -61,14 +61,14 @@
    could see. */
 .refused {
   margin: 6px 0 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--wrong);
 }
 
 .label {
   display: block;
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-soft);
 }
 
@@ -82,7 +82,7 @@
   background: var(--tile);
   border: 1px solid var(--edge-strong);
   border-radius: 8px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 

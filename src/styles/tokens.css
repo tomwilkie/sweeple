@@ -44,11 +44,13 @@
   --radius: 10px;
   --gutter: 16px;
   /* Every control in the chrome row is this tall, whatever its label runs to (UX-22). */
-  --control-height: 36px;
+  --control-height: 2.25rem;
   /* On a phone the board keeps this either side of it, so there is ordinary page to swipe
      from (UX-5). */
   --board-gutter: 28px;
   --column: 520px;
+  /* What the page keeps under its content while a hint is docked at the foot (UX-15). */
+  --hint-room: 10rem;
   /* index.html asks for `viewport-fit=cover`, so the page runs under a phone's own bars
      rather than stopping above them. Anything docked to the foot of the viewport adds this,
      or it opens under the navigation bar where it cannot be read or tapped (UX-19). It is

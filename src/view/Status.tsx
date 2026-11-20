@@ -7,7 +7,7 @@ import { MAX_LIVES } from '../model/types.ts';
 /** Three small flowers with the spent ones crossed out: a life is a picture of what it cost. */
 function Lives({ left }: { readonly left: number }) {
   return (
-    <span className={styles.lives} aria-label={`${left} of ${MAX_LIVES} lives left`}>
+    <span className={styles.lives} role="img" aria-label={`${left} of ${MAX_LIVES} lives left`}>
       {Array.from({ length: MAX_LIVES }, (_, index) => (
         <svg
           key={index}
@@ -45,7 +45,8 @@ function Tile({
       data-flowers={progress.flowers[who]}
       data-lives={progress.lives[who]}
     >
-      <span className={styles.swatch} aria-hidden="true" />
+      {/* A swatch tells two segments apart. On your own there is one, so the tile carries none. */}
+      {progress.players === 2 ? <span className={styles.swatch} aria-hidden="true" /> : null}
       <span className={styles.who}>{label}</span>
       <span className={styles.count}>
         {progress.flowers[who]}/{progress.total}

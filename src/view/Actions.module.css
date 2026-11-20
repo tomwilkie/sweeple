@@ -49,7 +49,9 @@
   color: var(--wrong);
 }
 
+/* The amber as a word rather than a wash: `--settled` itself reads at 2.6:1 on the light paper
+   (UX-24). */
 .readout[data-verdict='settled'],
 .readout[data-verdict='theirs'] {
-  color: var(--settled);
+  color: var(--settled-ink);
 }

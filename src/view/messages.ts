@@ -30,6 +30,9 @@ export const SHARE_LABELS = {
   clipboard: { share: 'Copy link', invite: 'Copy the invite', short: 'Copy' },
 } as const;
 
+/** Under the code field, when what was typed is not a board code. */
+export const REFUSED_CODE = 'That is not a board code. One looks like hard-c28w2.';
+
 export const SENT = {
   shared: 'Sent.',
   copied: 'Link copied.',

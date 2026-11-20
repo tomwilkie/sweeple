@@ -34,6 +34,7 @@ Only the requirements about the interface live here, numbered `UX-1` upwards —
 | UX-21 | Nothing the game opens zooms a phone into it, and pinch zoom stays available                                                                              |
 | UX-22 | Every control in a row is one height, whatever its label comes to                                                                                         |
 | UX-23 | The link to the board on screen is offered only while that board can still be played: a finished board offers a rematch or a new one instead              |
+| UX-24 | Every word on the screen reads at 4.5:1 or better against what it stands on, in both themes, and the bar's segments at 3:1 against the track              |
 
 ## Input
 
@@ -73,6 +74,13 @@ anybody who prefers a letter. The cursor is drawn only after the keyboard has be
 pointer player never sees it. This is worth having for its own sake, and it is also what lets a
 browser spec plant a flower without timing a double-tap.
 
+**To a screen reader the board is a grid of rows of cells, and the cursor is its active
+descendant.** The rows are `display: contents`, so the tiles stay items of the board's own grid
+and the layout sees nothing of them; without them a grid of bare cells has no positions to
+read out. The board takes focus itself, and `aria-activedescendant` names the tile under the
+cursor, so the cursor the arrows move is the cursor VoiceOver follows rather than a ring only a
+sighted player sees.
+
 **The board's keys are the page's own, and a focused control keeps its keys.** The handler
 exempted fields alone at first, so once an arrow key had put the cursor on the board, Enter on
 any button planted a flower under the cursor and swallowed the press: a keyboard player who had
@@ -98,11 +106,29 @@ game pointing rather than as a new colour to learn. Both themes are defined toke
 `src/styles/tokens.css`, covering all three viewer states: explicit light, explicit dark, and the
 unstamped system default.
 
+**Every colour that carries a word clears 4.5:1 (UX-24).** Measured from the token values on
+2026-11-20, the faint ink stood at 3.1:1 on a tile and 2.6:1 on the sunk paper in light, and the
+menus' second lines, the relay's news and _Dealing a board…_ were all drawn in it; the amber
+readout stood at 2.6:1 on the paper. The faint ink is `#786d5a` in light and `#938a77` in dark,
+which is 5.0:1 and 4.6:1 on a tile, and the menus' second line went from 13px to 14px with it;
+a line that is status rather than decoration — the relay's news, the dealing line — takes the
+soft ink; and the readout's amber is `--settled-ink`, a deeper cut of the same hue at 5.1:1, so a
+wash and a word of one meaning share a hue without sharing a value. The one text that does not
+clear it is a disabled button at 45% opacity, which is disabled.
+
+**Every button presses.** Hover was the only feedback a pointer ever got, and a phone has no
+hover, so one rule in `global.css` darkens any button by 7% while it is held, whichever colour it
+wears. A transform was not used: the reduced-motion rule zeroes transitions, not transforms, and
+a button that jumped would have jumped for everybody.
+
 **The marks are drawn, not typed.** A flower is an inline `svg` — a ring of eight petals on a
 dark centre, 60% of the tile — and a cross is two strokes at 3px, so both scale with the tile and
 read the same in both themes. A clue tile is a filled tile in a tint of the paper, its number in
-the ink at 44% of the tile's height, and a faded clue keeps its number in a muted ink at 55%
-opacity, which is enough to read and clearly not enough to be live. Yours and theirs are told apart
+the ink at 44% of the tile's height, and a faded clue flattens into the board: its fill drops to
+the board's own paper, its edge to the lighter rule and its number to the soft ink, at 4.8:1.
+It was drawn at 55% opacity first, which left the one clue a player can tap (PLAY-13) reading at
+1.6:1 and looking like the disabled thing on the screen, while the live clue beside it, which a
+tap does nothing to, looked like the button (UX-24). Yours and theirs are told apart
 twice over: their flower is grey where yours is gold, and its petals are outlined with a dashed
 stroke where yours are solid, for a photograph, a colourblind viewer or the corner of an eye.
 
@@ -134,13 +160,18 @@ flipping between two, so "let the machine decide" stays reachable. It stamps `da
 root and sets `color-scheme` to match; the choice is remembered, and the device setting is read
 through `useSyncExternalStore` like any other external source.
 
-**The toggle is its glyph and nothing else**, as it is in Squiggle GB: ◐ while it follows the
-device, ☀ for light and ☾ for dark. It carried its state as a label first — _Theme: auto_ and
-the rest — and that is the widest thing the row had to carry for the least it had to say, since
-the state is legible from the screen either way. The words are not dropped, only moved: they are
-the button's `aria-label` and its `title`, so a screen reader hears "Theme: light" and a pointer
-resting on it reads "Theme: light — click to change". The height still comes from the shared
-control token, so the glyph stands level with the labelled controls beside it (UX-22).
+**The toggle is its glyph and nothing else**, as it is in Squiggle GB: a half-filled disc while
+it follows the device, a sun for light and a moon for dark. It carried its state as a label first
+— _Theme: auto_ and the rest — and that is the widest thing the row had to carry for the least
+it had to say, since the state is legible from the screen either way. The words are not dropped,
+only moved: they are the button's `aria-label` and its `title`, so a screen reader hears "Theme:
+light" and a pointer resting on it reads the same. The tooltip said "click to change" as well,
+and does not: a phone has no click, and the state is what the words are for. The glyph is an
+inline `svg` in the current colour, as the flower is, rather than the characters ◐, ☀ and ☾ it
+was first: a character comes from whichever fallback font has it, in a weight that is not
+Archivo's, and ☀ renders as a colour emoji on Android and on Windows. The height still comes
+from the shared control token, so the glyph stands level with the labelled controls beside it
+(UX-22).
 
 The GitHub corner (UX-10) is the familiar diagonal, after Tim Holman's github-corners, recoloured
 from the tokens so it reads in both themes and positioned against the initial containing block
@@ -312,7 +343,11 @@ first, and **Them** keeps the muted grey every other label on the bar is drawn i
 
 **Yours is gold, theirs is the grey their flowers already wear.** The bar agrees with the board
 beneath it rather than asking for a hue of its own, their segment is hatched the way their petals
-are dashed, and a swatch on each tile matches the segment it belongs to.
+are dashed, and in a match a swatch on each tile matches the segment it belongs to. On your own
+there is one segment and nothing to tell it from, so the tile carries no swatch: a legend with
+one entry is a key to nothing. Each segment carries a one-pixel inset stroke of its deeper colour,
+the way the petals are outlined, because the gold stood at 1.5:1 against the light track and the
+hatch alone could not carry theirs (UX-24); the stroke puts yours at 3.6:1 and theirs at 4.7:1.
 
 **A finished board says so where the figures are.** The heading over the bar becomes _Board
 cleared_ or _Out of lives_, and a line under the tiles says what it cost: the time, the mistakes
@@ -380,6 +415,11 @@ player has answered — and any other rejection falls through to the clipboard, 
 `execCommand` and then to a selectable field in the help dialog. The buttons say what pressing them
 does: **Share this board** where there is a sheet and **Copy link** where there is not, two labels
 chosen from one table rather than two sets of copy that can drift apart.
+
+**A code that is not one is refused where it was typed.** The field takes a red edge and a line
+under it says so and shows what a code looks like, and typing again takes the line away. It set
+`aria-invalid` and nothing else first, which is a refusal nobody sighted could see: **Open** with
+a bad code did nothing at all on the screen.
 
 **The link is named by whoever sends it, not read off the render.** _Start a match_ mints a room,
 hangs it on a fresh board and shares the invite in one gesture, and the first version read the

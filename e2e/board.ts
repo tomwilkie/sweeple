@@ -120,7 +120,7 @@ export class BoardPage {
   }
 
   /** Walks the cursor to a square from wherever it is, starting it at 0 if it is nowhere. */
-  private async moveCursorTo(index: number): Promise<void> {
+  async moveCursorTo(index: number): Promise<void> {
     const size = this.puzzle.size;
     if ((await this.page.locator('#board [data-cursor="true"]').count()) === 0) {
       await this.page.keyboard.press('ArrowLeft');

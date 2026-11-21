@@ -10,12 +10,12 @@
   border: 1px solid var(--edge-strong);
   border-radius: var(--radius);
   box-shadow: 0 12px 32px var(--shadow);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .head {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -35,7 +35,7 @@
   background: transparent;
   border: 1px solid var(--edge-strong);
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .button:disabled {

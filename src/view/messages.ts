@@ -30,6 +30,15 @@ export const SHARE_LABELS = {
   clipboard: { share: 'Copy link', invite: 'Copy the invite', short: 'Copy' },
 } as const;
 
+/** What an armed Give up says the second press does (PLAY-6, PLAY-15). */
+export const ARMED_GIVE_UP = {
+  solo: 'Reveal the board?',
+  match: 'Concede the match?',
+} as const;
+
+/** Under the code field, when what was typed is not a board code. */
+export const REFUSED_CODE = 'That is not a board code. One looks like hard-c28w2.';
+
 export const SENT = {
   shared: 'Sent.',
   copied: 'Link copied.',

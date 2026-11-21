@@ -8,7 +8,7 @@
 .wordmark {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: 1.875rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.1;
@@ -37,7 +37,7 @@
   background: transparent;
   border: 1px solid var(--edge-strong);
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   white-space: nowrap;
   color: var(--ink-soft);
 }
@@ -47,13 +47,19 @@
   color: var(--accent);
 }
 
-/* The theme toggle carries a glyph rather than a label, so it is drawn a little larger and
-   sits on the narrower padding a single character wants. Its height still comes from
-   `.control`, so it stands level with the labelled controls beside it (UX-22). */
+/* The theme toggle carries a glyph rather than a label, so it sits on the narrower padding a
+   single glyph wants. Its height still comes from `.control`, so it stands level with the
+   labelled controls beside it (UX-22). */
 .icon {
-  padding: 0 10px;
-  font-size: 17px;
-  line-height: 1;
+  padding: 0 9px;
+}
+
+/* The glyph is drawn, as the flower is, in the current colour: a character would come from
+   whichever fallback font has it, and ☀ is an emoji on some platforms. */
+.glyph {
+  display: block;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .control[aria-expanded='true'] {
@@ -89,7 +95,7 @@
   border: 0;
   border-radius: 7px;
   text-align: left;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .item:hover {
@@ -108,7 +114,7 @@
 
 .second {
   display: block;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-faint);
 }
 

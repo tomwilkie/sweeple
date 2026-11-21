@@ -16,7 +16,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
 }
@@ -25,6 +25,12 @@ button {
   font: inherit;
   color: inherit;
   cursor: pointer;
+}
+
+/* Every button presses. Hover was the only feedback a pointer got and a phone has no hover, so
+   one rule darkens every button on the page while it is held, whichever colour it wears. */
+button:active:not(:disabled) {
+  filter: brightness(0.93);
 }
 
 :focus-visible {

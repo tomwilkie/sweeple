@@ -55,8 +55,8 @@ level rather than starting you over at Easy. Opening a board somebody sent you d
 
 Stuck on your own? **Hint** finds the next deduction and shows it in two stages — first the clues
 to look at, then the squares they settle and why — so you can try to see it before you are told.
-A board finished with no hints and no mistakes says **Perfect**. **Give up** ends the board and
-shows you where every flower was.
+A board finished with no hints and no mistakes says **Perfect**. **Give up** asks twice, then ends
+the board and shows you where every flower was.
 
 Somebody at the door? **Pause** stops the clock and takes the board off the screen until you press
 **Resume**, which hands it straight back with everything where you left it. A board put away
@@ -97,7 +97,7 @@ A dropped connection is not a lost game: a phone that locks, or a reload, comes 
 same match with the same flowers. There are no hints in a match — the other player's flowers are
 the help you get.
 
-The ◐ button cycles the theme between following your device, light and dark. The board plays
+The theme button cycles between following your device, light and dark. The board plays
 from the keyboard too: arrows move, Space crosses, Enter plants.
 
 ## Where it stands

@@ -9,31 +9,33 @@ it are in [gameplay.md](gameplay.md), and the code it is drawn by is in
 Only the requirements about the interface live here, numbered `UX-1` upwards — see
 [DESIGN.md](../../DESIGN.md) for the other three tables and for how the numbering works.
 
-| #     | Requirement                                                                                                                                               |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UX-1  | One tap crosses a square and two plant a flower; right-click plants on a desktop, since the move that can cost a life gets the deliberate gesture         |
-| UX-2  | Dragging across the board paints a line of crosses, and a fast drag skips no square on the way                                                            |
-| UX-3  | **Share** sends a link to that exact board, into the device's own share sheet where it has one and to the clipboard where it does not                     |
-| UX-4  | A light / dark toggle that follows the device until told otherwise                                                                                        |
-| UX-5  | On a phone the board must not swallow every swipe: a margin either side to scroll from                                                                    |
-| UX-6  | A flower the other player plants blooms on your board in their colour, so you see it land rather than find it there                                       |
-| UX-7  | One progress bar above the board, split into a segment per player, with a tile each for the flowers planted and the lives left                            |
-| UX-8  | When a match finishes, make it clear who won and how                                                                                                      |
-| UX-9  | Starting a match is reachable from the board itself, in the same menu as sharing it                                                                       |
-| UX-10 | The page carries the usual diagonal GitHub corner, and links to Sunflowers where it mentions it                                                           |
-| UX-11 | The README shows a screenshot of a board part-way through                                                                                                 |
-| UX-12 | A new board's clock must never show a negative time, even for the first second                                                                            |
-| UX-13 | One row of chrome beside the wordmark — new game, share, how to play, theme — and nothing between it and the board                                        |
-| UX-14 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                                                       |
-| UX-15 | A hint shows the clues it reasons from before it points at the squares it settles, and says why in one sentence                                           |
-| UX-16 | The board plays from the keyboard: arrows move a cursor, Space crosses, Enter plants                                                                      |
-| UX-17 | A rematch is offered in the **Share** menu, and only after the board on screen is over                                                                    |
-| UX-18 | Red is for a wrong flower; a square that is already settled flashes amber instead                                                                         |
-| UX-19 | Nothing the game opens sits under a phone's own bars: menus hang from the row that opened them, and anything docked to the foot clears the home indicator |
-| UX-20 | The board fits the phone it is drawn on, in every browser: no column of an 8×8 falls off the side of the screen                                           |
-| UX-21 | Nothing the game opens zooms a phone into it, and pinch zoom stays available                                                                              |
-| UX-22 | Every control in a row is one height, whatever its label comes to                                                                                         |
-| UX-23 | The link to the board on screen is offered only while that board can still be played: a finished board offers a rematch or a new one instead              |
+| #     | Requirement                                                                                                                                                  |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| UX-1  | One tap crosses a square and two plant a flower; right-click plants on a desktop, since the move that can cost a life gets the deliberate gesture            |
+| UX-2  | Dragging across the board paints a line of crosses, and a fast drag skips no square on the way                                                               |
+| UX-3  | **Share** sends a link to that exact board, into the device's own share sheet where it has one and to the clipboard where it does not                        |
+| UX-4  | A light / dark toggle that follows the device until told otherwise                                                                                           |
+| UX-5  | On a phone the board must not swallow every swipe: a margin either side to scroll from                                                                       |
+| UX-6  | A flower the other player plants blooms on your board in their colour, so you see it land rather than find it there                                          |
+| UX-7  | One progress bar above the board, split into a segment per player, with a tile each for the flowers planted and the lives left                               |
+| UX-8  | When a match finishes, make it clear who won and how                                                                                                         |
+| UX-9  | Starting a match is reachable from the board itself, in the same menu as sharing it                                                                          |
+| UX-10 | The page carries the usual diagonal GitHub corner, and links to Sunflowers where it mentions it                                                              |
+| UX-11 | The README shows a screenshot of a board part-way through                                                                                                    |
+| UX-12 | A new board's clock must never show a negative time, even for the first second                                                                               |
+| UX-13 | One row of chrome beside the wordmark — new game, share, how to play, theme — and nothing between it and the board                                           |
+| UX-14 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                                                          |
+| UX-15 | A hint shows the clues it reasons from before it points at the squares it settles, and says why in one sentence                                              |
+| UX-16 | The board plays from the keyboard: arrows move a cursor, Space crosses, Enter plants                                                                         |
+| UX-17 | A rematch is offered in the **Share** menu, and only after the board on screen is over                                                                       |
+| UX-18 | Red is for a wrong flower; a square that is already settled flashes amber instead                                                                            |
+| UX-19 | Nothing the game opens sits under a phone's own bars: menus hang from the row that opened them, and anything docked to the foot clears the home indicator    |
+| UX-20 | The board fits the phone it is drawn on, in every browser: no column of an 8×8 falls off the side of the screen                                              |
+| UX-21 | Nothing the game opens zooms a phone into it, and pinch zoom stays available                                                                                 |
+| UX-22 | Every control in a row is one height, whatever its label comes to                                                                                            |
+| UX-23 | The link to the board on screen is offered only while that board can still be played: a finished board offers a rematch or a new one instead                 |
+| UX-24 | Every word on the screen reads at 4.5:1 or better against what it stands on, in both themes, and the bar's segments at 3:1 against the track                 |
+| UX-25 | Text follows the browser's own text-size setting: every size on the page is set in `rem`, so a reader who has enlarged their default font gets a larger game |
 
 ## Input
 
@@ -73,6 +75,13 @@ anybody who prefers a letter. The cursor is drawn only after the keyboard has be
 pointer player never sees it. This is worth having for its own sake, and it is also what lets a
 browser spec plant a flower without timing a double-tap.
 
+**To a screen reader the board is a grid of rows of cells, and the cursor is its active
+descendant.** The rows are `display: contents`, so the tiles stay items of the board's own grid
+and the layout sees nothing of them; without them a grid of bare cells has no positions to
+read out. The board takes focus itself, and `aria-activedescendant` names the tile under the
+cursor, so the cursor the arrows move is the cursor VoiceOver follows rather than a ring only a
+sighted player sees.
+
 **The board's keys are the page's own, and a focused control keeps its keys.** The handler
 exempted fields alone at first, so once an arrow key had put the cursor on the board, Enter on
 any button planted a flower under the cursor and swallowed the press: a keyboard player who had
@@ -98,11 +107,29 @@ game pointing rather than as a new colour to learn. Both themes are defined toke
 `src/styles/tokens.css`, covering all three viewer states: explicit light, explicit dark, and the
 unstamped system default.
 
+**Every colour that carries a word clears 4.5:1 (UX-24).** Measured from the token values on
+2026-11-20, the faint ink stood at 3.1:1 on a tile and 2.6:1 on the sunk paper in light, and the
+menus' second lines, the relay's news and _Dealing a board…_ were all drawn in it; the amber
+readout stood at 2.6:1 on the paper. The faint ink is `#786d5a` in light and `#938a77` in dark,
+which is 5.0:1 and 4.6:1 on a tile, and the menus' second line went from 13px to 14px with it;
+a line that is status rather than decoration — the relay's news, the dealing line — takes the
+soft ink; and the readout's amber is `--settled-ink`, a deeper cut of the same hue at 5.1:1, so a
+wash and a word of one meaning share a hue without sharing a value. The one text that does not
+clear it is a disabled button at 45% opacity, which is disabled.
+
+**Every button presses.** Hover was the only feedback a pointer ever got, and a phone has no
+hover, so one rule in `global.css` darkens any button by 7% while it is held, whichever colour it
+wears. A transform was not used: the reduced-motion rule zeroes transitions, not transforms, and
+a button that jumped would have jumped for everybody.
+
 **The marks are drawn, not typed.** A flower is an inline `svg` — a ring of eight petals on a
 dark centre, 60% of the tile — and a cross is two strokes at 3px, so both scale with the tile and
 read the same in both themes. A clue tile is a filled tile in a tint of the paper, its number in
-the ink at 44% of the tile's height, and a faded clue keeps its number in a muted ink at 55%
-opacity, which is enough to read and clearly not enough to be live. Yours and theirs are told apart
+the ink at 44% of the tile's height, and a faded clue flattens into the board: its fill drops to
+the board's own paper, its edge to the lighter rule and its number to the soft ink, at 4.8:1.
+It was drawn at 55% opacity first, which left the one clue a player can tap (PLAY-13) reading at
+1.6:1 and looking like the disabled thing on the screen, while the live clue beside it, which a
+tap does nothing to, looked like the button (UX-24). Yours and theirs are told apart
 twice over: their flower is grey where yours is gold, and its petals are outlined with a dashed
 stroke where yours are solid, for a photograph, a colourblind viewer or the corner of an eye.
 
@@ -134,13 +161,18 @@ flipping between two, so "let the machine decide" stays reachable. It stamps `da
 root and sets `color-scheme` to match; the choice is remembered, and the device setting is read
 through `useSyncExternalStore` like any other external source.
 
-**The toggle is its glyph and nothing else**, as it is in Squiggle GB: ◐ while it follows the
-device, ☀ for light and ☾ for dark. It carried its state as a label first — _Theme: auto_ and
-the rest — and that is the widest thing the row had to carry for the least it had to say, since
-the state is legible from the screen either way. The words are not dropped, only moved: they are
-the button's `aria-label` and its `title`, so a screen reader hears "Theme: light" and a pointer
-resting on it reads "Theme: light — click to change". The height still comes from the shared
-control token, so the glyph stands level with the labelled controls beside it (UX-22).
+**The toggle is its glyph and nothing else**, as it is in Squiggle GB: a half-filled disc while
+it follows the device, a sun for light and a moon for dark. It carried its state as a label first
+— _Theme: auto_ and the rest — and that is the widest thing the row had to carry for the least
+it had to say, since the state is legible from the screen either way. The words are not dropped,
+only moved: they are the button's `aria-label` and its `title`, so a screen reader hears "Theme:
+light" and a pointer resting on it reads the same. The tooltip said "click to change" as well,
+and does not: a phone has no click, and the state is what the words are for. The glyph is an
+inline `svg` in the current colour, as the flower is, rather than the characters ◐, ☀ and ☾ it
+was first: a character comes from whichever fallback font has it, in a weight that is not
+Archivo's, and ☀ renders as a colour emoji on Android and on Windows. The height still comes
+from the shared control token, so the glyph stands level with the labelled controls beside it
+(UX-22).
 
 The GitHub corner (UX-10) is the familiar diagonal, after Tim Holman's github-corners, recoloured
 from the tokens so it reads in both themes and positioned against the initial containing block
@@ -236,10 +268,23 @@ for it.
 viewport to any field it focuses whose text is smaller than that, and it does not scale back when
 the field is blurred. The help dialog opens with `showModal`, which focuses the first field in it
 — the code field — so a 15px field zoomed the page the moment the dialog opened, and the player
-was left on a magnified board with the rules half off the screen. The code field is 16px, and any
-field added later must be. The other cure is `maximum-scale=1` on the viewport meta, and we do
-not take it: it stops the zoom by taking pinch zoom away from everyone, which is the one gesture
-a player has for reading a board that is too small.
+was left on a magnified board with the rules half off the screen. The code field is 1rem, which
+is 16px at the default size, and any field added later must be. The other cure is
+`maximum-scale=1` on the viewport meta, and we do not take it: it stops the zoom by taking pinch
+zoom away from everyone, which is the one gesture a player has for reading a board that is too
+small.
+
+**The dialog opens on its heading, not on the field.** A focused field also raises a phone's
+keyboard, over the rules the dialog opened to show, so after `showModal` the heading takes the
+focus: the first thing a screen reader says is the title, and the field is focused when a player
+taps it. The 16px floor stays, because a tap focuses it too.
+
+**Every size on the page is in `rem` (UX-25).** A browser's text-size setting changes the root
+font size and nothing else, so a page in pixels ignores it and leaves a reader with zoom, which
+magnifies the board as well as the words. Text, the control height and the glyphs that sit beside
+text are all in `rem`; the board's own measurements stay in pixels and container units, since a
+tile is sized by the width it has rather than by the type. A browser test doubles the root size
+and requires the controls to double with it and the page still to fit its width.
 
 ## The chrome across the top (UX-13)
 
@@ -291,8 +336,10 @@ of reasoning it asks for as its second line, and a tick against the one the boar
 dealt at. Choosing any of them deals a fresh board at that level, the ticked one included. The
 items are `menuitemradio` with `aria-checked`, since what they offer is a choice among four levels
 rather than four unrelated commands. It opens, closes and reads like the Share menu because it is
-the same menu behaviour out of the same hook — `useMenu`, which closes on Escape and on a
-pointerdown anywhere outside, and hands focus back to the trigger. A board mid-way is not lost by
+the same menu behaviour out of the same hook — `useMenu`, which opens on the first item and walks
+the items with the arrow keys, Home and End, since that is what `role="menu"` promises a keyboard
+and the role was declared before the keys were handled; it closes on Escape and on a pointerdown
+anywhere outside, and hands focus back to the trigger. A board mid-way is not lost by
 choosing a level: it is saved under its code, and the help dialog's field brings it back.
 
 ## Where the board stands (UX-7)
@@ -312,7 +359,11 @@ first, and **Them** keeps the muted grey every other label on the bar is drawn i
 
 **Yours is gold, theirs is the grey their flowers already wear.** The bar agrees with the board
 beneath it rather than asking for a hue of its own, their segment is hatched the way their petals
-are dashed, and a swatch on each tile matches the segment it belongs to.
+are dashed, and in a match a swatch on each tile matches the segment it belongs to. On your own
+there is one segment and nothing to tell it from, so the tile carries no swatch: a legend with
+one entry is a key to nothing. Each segment carries a one-pixel inset stroke of its deeper colour,
+the way the petals are outlined, because the gold stood at 1.5:1 against the light track and the
+hatch alone could not carry theirs (UX-24); the stroke puts yours at 3.6:1 and theirs at 4.7:1.
 
 **A finished board says so where the figures are.** The heading over the bar becomes _Board
 cleared_ or _Out of lives_, and a line under the tiles says what it cost: the time, the mistakes
@@ -336,8 +387,9 @@ each segment `data-segment` and `data-flowers`, and each tile `data-flowers`, `d
 One row: **Pause** and **Give up** in a match, with **Hint** ahead of them on your own. A pause is
 offered in both games (PLAY-9, PLAY-17) and a hint only outside a match (PLAY-11), so the row is
 three buttons on your own and two in a match, and the readout — the one line that says what the
-last plant came to — sits under it. Give up arms itself in a match and says **Concede the match?**
-until it is pressed again or the moment passes (PLAY-6). The buttons share a width and a
+last plant came to — sits under it. Give up arms itself on the first press, on your own and in a
+match alike, and says **Reveal the board?** or **Concede the match?** until it is pressed again
+or the moment passes (PLAY-6, PLAY-15). The buttons share a width and a
 height (UX-22): the row stretches them all to the tallest, so the longer armed label carries the
 rest rather than leaving one standing over the others.
 
@@ -350,7 +402,11 @@ arm itself while a pause, a count or a finished board is on the screen (PLAY-6).
 ## A hint on the screen (UX-15)
 
 A hint is a panel docked to the foot of the viewport, over the page's own gutters and capped at
-420px, and highlights on the board. It comes in two stages, and **Next** takes the second:
+420px, and highlights on the board. While it is up the page keeps `--hint-room` (10rem) under
+its own content, so the actions and the readout can be scrolled clear of the panel: docked over
+them with nothing reserved, it hid the one line that says what the last plant came to at the
+moment a player plants. A browser test scrolls to the foot and requires the readout to end above
+the panel. It comes in two stages, and **Next** takes the second:
 
 1. **The nudge.** The clue or clues the deduction reasons from take an accent ring
    (`data-hint="clue"`), and the panel says what kind of thing to look for: _Look at the
@@ -380,6 +436,11 @@ player has answered — and any other rejection falls through to the clipboard, 
 `execCommand` and then to a selectable field in the help dialog. The buttons say what pressing them
 does: **Share this board** where there is a sheet and **Copy link** where there is not, two labels
 chosen from one table rather than two sets of copy that can drift apart.
+
+**A code that is not one is refused where it was typed.** The field takes a red edge and a line
+under it says so and shows what a code looks like, and typing again takes the line away. It set
+`aria-invalid` and nothing else first, which is a refusal nobody sighted could see: **Open** with
+a bad code did nothing at all on the screen.
 
 **The link is named by whoever sends it, not read off the render.** _Start a match_ mints a room,
 hangs it on a fresh board and shares the invite in one gesture, and the first version read the

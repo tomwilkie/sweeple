@@ -194,7 +194,8 @@ enough that guessing is not a strategy. What that means in a match is under _Sco
   nothing but the word **Perfect** on a finished board, which goes to a solve with no hints and
   no mistakes.
 - **Give up** (PLAY-15) — ends the board and plants every flower where it was, so a player who
-  is stuck sees the board they could not finish. In a match it concedes (PLAY-6).
+  is stuck sees the board they could not finish. In a match it concedes (PLAY-6). It asks twice
+  in both, for the reason under _Out of lives, and giving up_.
 
 **There are no hints in a match**, and the alternative was considered. Squiggle GB lets a player
 ask for help in a match and prices it: a word handed over scores nothing. The same rule here —
@@ -332,11 +333,16 @@ either of them wants to see at that point. What tells the two screens apart is t
 **You win** with _They ran out of lives_ or _They gave up_ under it, and the other way round on
 the other screen (see _Who won_ in [interface.md](interface.md)).
 
-**The button says what it costs, and asks twice.** On your own **Give up** ends a board and
-nothing else, so one press takes it. In a match the first press arms it and the label becomes
-**Concede the match?**; the second press concedes. Conceding by mis-tapping is the thing worth
-guarding against here. An armed button never outlives the moment it was pressed in: a pause and
-a count take the actions off the screen with the board, and a board that has ended disarms it.
+**The button says what it costs, and asks twice, on your own as in a match.** The first press
+arms it and the label says what the second one does — **Concede the match?** in a match,
+**Reveal the board?** on your own — and the second press does it. On your own it took one press
+at first, on the reasoning that ending a board costs nobody else anything, and that reasoning
+was reversed: the button stands 8px from **Pause** in a row a phone is tapped on, a revealed
+board cannot be taken back (there is no undo, see _Not built_), and an action that is both
+irreversible and a thumb's width from a common one is the one kind the interface guidelines say
+to ask about. Two presses are cheap; a board lost to a slip is not. An armed button never
+outlives the moment it was pressed in: a pause and a count take the actions off the screen with
+the board, and a board that has ended disarms it.
 
 **A match that has ended stays ended.** A player who reloads, or whose phone locked before they
 heard, comes back to a finished match rather than a live one: the relay holds the concession and

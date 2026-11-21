@@ -20,7 +20,7 @@
 
   --ink: #2f2a22;
   --ink-soft: #6d6353;
-  --ink-faint: #9a8f7c;
+  --ink-faint: #786d5a;
 
   --accent: #2f6b3d;
   --accent-soft: #6ea87c;
@@ -35,17 +35,22 @@
   --wrong-wash: #f6dedb;
   --settled: #c98a1e;
   --settled-wash: #f8ebd2;
+  /* The readout's amber: a deeper cut of `--settled`, because the wash's hue reads at 2.6:1 as
+     a word on the paper and a word needs 4.5:1 (UX-24). */
+  --settled-ink: #8a5f10;
 
   --shadow: rgb(47 42 34 / 12%);
 
   --radius: 10px;
   --gutter: 16px;
   /* Every control in the chrome row is this tall, whatever its label runs to (UX-22). */
-  --control-height: 36px;
+  --control-height: 2.25rem;
   /* On a phone the board keeps this either side of it, so there is ordinary page to swipe
      from (UX-5). */
   --board-gutter: 28px;
   --column: 520px;
+  /* What the page keeps under its content while a hint is docked at the foot (UX-15). */
+  --hint-room: 10rem;
   /* index.html asks for `viewport-fit=cover`, so the page runs under a phone's own bars
      rather than stopping above them. Anything docked to the foot of the viewport adds this,
      or it opens under the navigation bar where it cannot be read or tapped (UX-19). It is
@@ -68,7 +73,7 @@
 
     --ink: #efe8d8;
     --ink-soft: #b3aa96;
-    --ink-faint: #7d7563;
+    --ink-faint: #938a77;
 
     --accent: #79c08c;
     --accent-soft: #3f7a50;
@@ -83,6 +88,7 @@
     --wrong-wash: #3a1f1c;
     --settled: #e0a83f;
     --settled-wash: #362a14;
+    --settled-ink: #e0a83f;
 
     --shadow: rgb(0 0 0 / 45%);
 
@@ -100,7 +106,7 @@
 
   --ink: #efe8d8;
   --ink-soft: #b3aa96;
-  --ink-faint: #7d7563;
+  --ink-faint: #938a77;
 
   --accent: #79c08c;
   --accent-soft: #3f7a50;
@@ -115,6 +121,7 @@
   --wrong-wash: #3a1f1c;
   --settled: #e0a83f;
   --settled-wash: #362a14;
+  --settled-ink: #e0a83f;
 
   --shadow: rgb(0 0 0 / 45%);
 

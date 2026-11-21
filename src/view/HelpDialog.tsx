@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './HelpDialog.module.css';
+import { REFUSED_CODE } from './messages.ts';
 
 export interface HelpDialogProps {
   readonly open: boolean;
@@ -10,20 +11,29 @@ export interface HelpDialogProps {
 
 export function HelpDialog({ open, onClose, code, onOpenCode }: HelpDialogProps) {
   const dialog = useRef<HTMLDialogElement | null>(null);
+  const head = useRef<HTMLHeadingElement | null>(null);
   const [typed, setTyped] = useState('');
   const [refused, setRefused] = useState(false);
 
   useEffect(() => {
     const element = dialog.current;
     if (element === null) return;
-    if (open && !element.open) element.showModal();
+    if (open && !element.open) {
+      element.showModal();
+      // `showModal` focuses the first field it finds, which is the code field, and a focused
+      // field raises a phone's keyboard over the rules the dialog opened to show. The heading
+      // takes the focus instead: the first thing read is the title (UX-21).
+      head.current?.focus();
+    }
     if (!open && element.open) element.close();
   }, [open]);
 
   return (
     <dialog className={styles.dialog} id="help" ref={dialog} onClose={onClose}>
       <div className={styles.body}>
-        <h2 className={styles.head}>How to play</h2>
+        <h2 className={styles.head} ref={head} tabIndex={-1}>
+          How to play
+        </h2>
 
         <ul className={styles.rules}>
           <li>
@@ -67,6 +77,7 @@ export function HelpDialog({ open, onClose, code, onOpenCode }: HelpDialogProps)
             placeholder="Open a board by its code"
             aria-label="Open a board by its code"
             aria-invalid={refused}
+            {...(refused ? { 'aria-describedby': 'code-refused' } : {})}
             onChange={(event) => {
               setTyped(event.target.value);
               setRefused(false);
@@ -76,6 +87,11 @@ export function HelpDialog({ open, onClose, code, onOpenCode }: HelpDialogProps)
             Open
           </button>
         </form>
+        {refused ? (
+          <p className={styles.refused} id="code-refused" role="alert">
+            {REFUSED_CODE}
+          </p>
+        ) : null}
 
         <button type="button" className={styles.close} onClick={onClose}>
           Close

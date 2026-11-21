@@ -5,7 +5,7 @@
   min-height: 320px;
   padding: 24px var(--gutter);
   background: var(--paper-sunk);
-  border: 1px solid var(--edge);
+  border: 1px solid var(--rule);
   border-radius: var(--radius);
   text-align: center;
 }
@@ -28,9 +28,9 @@
   width: 100%;
   max-width: 420px;
   padding: 10px 12px;
-  background: var(--tile);
-  border: 1px solid var(--edge-strong);
-  border-radius: 8px;
+  background: var(--fill);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
   font-size: 0.875rem;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -44,20 +44,21 @@
   justify-content: center;
 }
 
+/* The screen's one primary action — the invite while waiting, Resume while paused — as a solid
+   accent behind light words; anything beside it is a quiet fill in the ink (UX-26). */
 .button {
   padding: 10px 16px;
-  background: var(--accent-wash);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  color: var(--accent);
+  background: var(--accent);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  color: var(--on-accent);
   font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .button[data-quiet='true'] {
-  background: transparent;
-  border-color: var(--edge-strong);
-  color: var(--ink-soft);
+  background: var(--fill);
+  color: var(--ink);
 }
 
 .button:disabled {
@@ -90,29 +91,30 @@
   }
 }
 
-/* The winner, first thing in the panel, a step larger than the status head. */
+/* The winner, first thing in the panel, a step larger than the status head: a wash of the
+   verdict's colour behind it rather than an edge of it (UX-26). */
 .finish {
   display: grid;
   gap: 8px;
   width: 100%;
   padding: 16px;
-  border: 2px solid var(--edge-strong);
+  background: var(--paper);
+  border: 1px solid var(--rule);
   border-radius: var(--radius);
   text-align: center;
 }
 
 .finish[data-result='won'] {
-  border-color: var(--accent);
+  background: var(--accent-wash);
   color: var(--accent);
 }
 
 .finish[data-result='lost'] {
-  border-color: var(--wrong);
+  background: var(--wrong-wash);
   color: var(--wrong);
 }
 
 .finish[data-result='drawn'] {
-  border-color: var(--ink-faint);
   color: var(--ink-soft);
 }
 

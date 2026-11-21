@@ -36,6 +36,7 @@ Only the requirements about the interface live here, numbered `UX-1` upwards —
 | UX-23 | The link to the board on screen is offered only while that board can still be played: a finished board offers a rematch or a new one instead                 |
 | UX-24 | Every word on the screen reads at 4.5:1 or better against what it stands on, in both themes, and the bar's segments at 3:1 against the track                 |
 | UX-25 | Text follows the browser's own text-size setting: every size on the page is set in `rem`, so a reader who has enlarged their default font gets a larger game |
+| UX-26 | Glass is for what floats — menus, hint, toast, dialog — never for the board or the page, and it goes solid when the device asks for more contrast            |
 
 ## Input
 
@@ -122,11 +123,52 @@ hover, so one rule in `global.css` darkens any button by 7% while it is held, wh
 wears. A transform was not used: the reduced-motion rule zeroes transitions, not transforms, and
 a button that jumped would have jumped for everybody.
 
+**The surfaces are fills, not outlines (UX-26).** Every tile, panel and control carried a
+one-pixel rule until 2026-11-21, and the rules were what dated the screen: a bordered tile on a
+bordered board on a page of bordered panels and outlined buttons. They are gone, and the fill does
+their work. In light the surfaces run from the lightest down — a tile, the page, a panel, a
+control, the board, a clue — each a step apart, so a tile reads from the board by the gap round it
+(1.38:1), a clue by being the darkest square on it (1.27:1 against the board and 1.75:1 against an
+open tile), and a control from the page by its fill (1.21:1) with its label carrying the rest: the
+fill is the cue and the word is the control. Dark runs the other way: the board is the deepest
+well on the page, the tiles lift out of it (1.26:1) and the clues lift further (1.60:1). Every
+surface still reserves its pixel. The edge is `--rule`, transparent until `prefers-contrast: more`,
+when every rule comes back in the strong edge colour, so a viewer who asks for more contrast gets
+the outlined game, and the tile measurements under _Layout_ hold either way. One radius does the
+cards — the board, the panels, the menus, the dialog — at 14px, and the controls inside them take
+10px. Hover no longer turns a control green: it darkens a step, and the accent is kept for the one
+thing on a screen that is its primary action — **Next** on a hint, **Resume** on a paused board,
+the invite while waiting — drawn as a solid accent behind light words at 6.3:1 (8.5:1 in dark),
+which is how a prominent button is told from a plain one rather than by colouring its label.
+
+**What floats is glass (UX-26).** The screen has two layers, and the material is what tells them
+apart. The board, the status block and the actions are content, and are opaque. What opens over
+them — the two menus, the hint panel, the toast, the help dialog and the developer menu — floats,
+and is drawn in a tile's colour at 80% (85% in dark) over a 24px blur of whatever is beneath, its
+colours saturated by 1.4, under a hairline of light rather than a rule. That is where Apple's
+guidelines put the material — on the controls that float, never on the content, and sparingly —
+and it is also what keeps it cheap, since a backdrop blur over a board mid-bloom is the costly
+case and these five surfaces are small and open one at a time. Nothing about it moves; a menu
+appears as it did. Measured on 2026-11-21 over the darkest large thing each surface can rest on —
+the gold of a flower where the hint panel and the menus overhang the board, their grey beside it,
+and the page dimmed to 35% under the dialog — every word on glass clears 4.5:1 in both themes: the
+ink at 11.9:1 over gold in light and 9.3:1 in dark, the soft ink at 5.0:1 and 4.9:1, the accent at
+5.4:1 and 5.3:1, and the red refusal over the dimmed page at 4.9:1 in both. The menus' second
+lines and the developer menu's note took the faint ink and take the soft for it, since the faint
+stood at 4.3:1 over gold in light and 2.9:1 in dark. The dialog's dimming went from 45% to 35%,
+Apple's figure for a dimming layer, because the glass now does part of the job the dimming did.
+`prefers-reduced-transparency: reduce` and `prefers-contrast: more` both put the glass back to the
+solid tile colour with the strong edge round it and no blur, since the first of those queries is
+Chromium's alone and a viewer asking for more contrast is asking for the same thing. A browser
+test opens a menu, reads a blur and a translucent fill off it, then asks for more contrast and
+reads neither, with the rule round a tile coming back as it does.
+
 **The marks are drawn, not typed.** A flower is an inline `svg` — a ring of eight petals on a
 dark centre, 60% of the tile — and a cross is two strokes at 3px, so both scale with the tile and
-read the same in both themes. A clue tile is a filled tile in a tint of the paper, its number in
-the ink at 44% of the tile's height, and a faded clue flattens into the board: its fill drops to
-the board's own paper, its edge to the lighter rule and its number to the soft ink, at 4.8:1.
+read the same in both themes. A clue tile is a filled tile in a tint deeper than the board it sits
+on, its number in the ink at 44% of the tile's height and 8.0:1, and a faded clue flattens toward
+the board: its fill drops to the page's own paper, between a tile and the board, and its number to
+the soft ink, at 5.3:1 (7.5:1 in dark).
 It was drawn at 55% opacity first, which left the one clue a player can tap (PLAY-13) reading at
 1.6:1 and looking like the disabled thing on the screen, while the live clue beside it, which a
 tap does nothing to, looked like the button (UX-24). Yours and theirs are told apart
@@ -401,8 +443,8 @@ arm itself while a pause, a count or a finished board is on the screen (PLAY-6).
 
 ## A hint on the screen (UX-15)
 
-A hint is a panel docked to the foot of the viewport, over the page's own gutters and capped at
-420px, and highlights on the board. While it is up the page keeps `--hint-room` (10rem) under
+A hint is a glass panel (UX-26) docked to the foot of the viewport, over the page's own gutters
+and capped at 420px, and highlights on the board. While it is up the page keeps `--hint-room` (10rem) under
 its own content, so the actions and the readout can be scrolled clear of the panel: docked over
 them with nothing reserved, it hid the one line that says what the last plant came to at the
 moment a player plants. A browser test scrolls to the foot and requires the readout to end above
@@ -588,8 +630,9 @@ A finished match takes the panel's full width, with the winner as the first thin
 win**, **They win** or **A draw** — and under it, small, how: the two counts and the time on a
 cleared board, _They gave up_ or _They ran out of lives_ on one that ended early (PLAY-6). It is
 28px in the heaviest weight the page loads, a step larger than the status head, in green for a win
-and red for a loss with a draw in the grey that belongs to neither player, each as a 2px edge and
-the heading's colour so nothing rests on a hue alone. A solo board is untouched: `standing` in
+and red for a loss with a draw in the grey that belongs to neither player, each as a wash of that
+colour behind the banner and the heading's colour on it, with the words themselves saying which,
+so nothing rests on a hue alone (UX-26). A solo board is untouched: `standing` in
 `progress.ts` returns null for one player, which is what the panel switches on. The banner is
 `#finish` and carries `data-result` of `won`, `lost` or `drawn` with `data-how` of `cleared`,
 `conceded` or `lives`.

@@ -528,3 +528,35 @@ test.describe('the help dialog on a phone (UX-21)', () => {
     expect(box.x + box.width).toBeLessThanOrEqual(390);
   });
 });
+
+test.describe('what floats is glass (UX-26)', () => {
+  test('a menu is blurred and translucent, and goes solid when more contrast is asked for', async ({
+    page,
+  }) => {
+    await BoardPage.open(page, EASY);
+    await page.getByRole('button', { name: 'New game' }).click();
+    const menu = page.getByRole('menu');
+    const tile = page.locator('#square-0');
+
+    const glass = () =>
+      menu.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { blur: style.backdropFilter, fill: style.backgroundColor };
+      });
+    const rule = () => tile.evaluate((element) => getComputedStyle(element).borderTopColor);
+
+    const floating = await glass();
+    expect(floating.blur).toContain('blur(');
+    // `rgba(…)` is how a translucent colour comes back; an opaque one is `rgb(…)`.
+    expect(floating.fill).toMatch(/^rgba\(/);
+    // A tile's rule is there and transparent, so the measured tile sizes hold either way.
+    expect(await rule()).toBe('rgba(0, 0, 0, 0)');
+
+    await page.emulateMedia({ contrast: 'more' });
+
+    const solid = await glass();
+    expect(solid.blur).toBe('none');
+    expect(solid.fill).toMatch(/^rgb\(/);
+    expect(await rule()).not.toBe('rgba(0, 0, 0, 0)');
+  });
+});

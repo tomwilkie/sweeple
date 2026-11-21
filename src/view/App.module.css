@@ -31,7 +31,7 @@
   place-items: center;
   min-height: 320px;
   background: var(--paper-sunk);
-  border: 1px solid var(--edge);
+  border: 1px solid var(--rule);
   border-radius: var(--radius);
   color: var(--ink-soft);
   font-size: 0.9375rem;
@@ -55,9 +55,14 @@
   z-index: 50;
   transform: translateX(-50%);
   padding: 9px 16px;
-  background: var(--ink);
+  /* The toast floats, so it is glass (UX-26). */
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  border: 1px solid var(--glass-edge);
   border-radius: 999px;
-  color: var(--paper);
+  box-shadow: var(--glass-shadow);
+  color: var(--ink);
   font-size: 0.875rem;
 }
 

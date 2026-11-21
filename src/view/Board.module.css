@@ -4,8 +4,12 @@
   width: 100%;
   padding: 10px;
   container-type: inline-size;
-  background: var(--paper-sunk);
-  border: 1px solid var(--edge);
+  /* The board is the deepest fill on the page and the tiles sit on it, so the grid reads from
+     the gaps alone; the rule is transparent unless the viewer asks for more contrast (UX-26).
+     Every tile keeps its pixel of border all the same, so the measurements under _Layout_ in
+     docs/design/interface.md hold either way. */
+  background: var(--board);
+  border: 1px solid var(--rule);
   border-radius: var(--radius);
   /* The board takes every gesture that starts on it (UX-1, UX-2). */
   touch-action: none;
@@ -24,14 +28,15 @@
   min-height: 0;
   padding: 0;
   background: var(--tile);
-  border: 1px solid var(--edge);
+  border: 1px solid var(--rule);
   border-radius: 6px;
   color: var(--ink);
 }
 
+/* A clue is the darkest square on the board: a tint deeper than the board itself, where an
+   open tile is lighter than it. */
 .tile[data-kind='clue'] {
   background: var(--tile-clue);
-  border-color: var(--edge-strong);
   font-weight: 600;
   /* The tile is the query container; the number sizes itself against it. Putting the unit on
      the container itself is circular, and the fallback is 44% of the *viewport*.
@@ -44,18 +49,16 @@
   cursor: default;
 }
 
-/* A faded clue flattens into the board rather than going translucent: its fill drops to the
-   board's own paper, its edge to the lighter rule, and its number to the soft ink, which reads
-   at 4.8:1. At 55% opacity the one clue a player can tap read at 1.6:1 and looked like the
+/* A faded clue flattens toward the board rather than going translucent: its fill drops to the
+   page's own paper, between a tile and the board, and its number to the soft ink, which reads
+   at 5.3:1. At 55% opacity the one clue a player can tap read at 1.6:1 and looked like the
    disabled thing on the screen (UX-24). */
 .tile[data-kind='clue'][data-done='true'] {
-  background: var(--paper-sunk);
-  border-color: var(--edge);
+  background: var(--tile-done);
   color: var(--ink-soft);
   cursor: pointer;
   transition:
     background-color 400ms ease,
-    border-color 400ms ease,
     color 400ms ease;
 }
 

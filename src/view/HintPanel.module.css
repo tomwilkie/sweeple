@@ -1,5 +1,7 @@
 /* The panel docks to the foot of the viewport rather than floating beside a square, because
-   the foot is the one edge clear of the board at every width. */
+   the foot is the one edge clear of the board at every width. It floats, so it is glass: the
+   board shows through it, blurred (UX-26). It carried an accent edge when it was solid, and
+   the accent is now on the board's highlights and on Next, where it means the same thing. */
 .panel {
   position: fixed;
   right: var(--gutter);
@@ -9,10 +11,12 @@
   max-width: 420px;
   margin: 0 auto;
   padding: 14px 16px;
-  background: var(--tile);
-  border: 1px solid var(--accent);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  border: 1px solid var(--glass-edge);
   border-radius: var(--radius);
-  box-shadow: 0 12px 32px var(--shadow);
+  box-shadow: var(--glass-shadow);
 }
 
 .text {
@@ -29,15 +33,16 @@
 
 .button {
   padding: 8px 14px;
-  background: transparent;
-  border: 1px solid var(--edge-strong);
-  border-radius: 8px;
+  background: var(--fill);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
+/* The one primary action on the screen: a solid accent behind light words, rather than an
+   accent label, which is how a prominent button is told from a plain one (UX-26). */
 .button[data-primary='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-wash);
+  color: var(--on-accent);
+  background: var(--accent);
 }

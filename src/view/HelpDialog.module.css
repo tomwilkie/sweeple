@@ -1,14 +1,20 @@
+/* The dialog floats over the dimmed page, so it is glass (UX-26). */
 .dialog {
   width: min(520px, calc(100vw - 2 * var(--gutter)));
   padding: 0;
-  background: var(--paper);
-  border: 1px solid var(--edge-strong);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  border: 1px solid var(--glass-edge);
   border-radius: var(--radius);
+  box-shadow: var(--glass-shadow);
   color: var(--ink);
 }
 
+/* 35%: the figure Apple gives for a dimming layer under glass. It was 45% when the dialog was
+   solid and the dimming did the whole job of setting it apart. */
 .dialog::backdrop {
-  background: rgb(0 0 0 / 45%);
+  background: rgb(0 0 0 / 35%);
 }
 
 .body {
@@ -39,18 +45,24 @@
   margin-top: 4px;
 }
 
+/* The one control that keeps a rule whatever the viewer asks for: an empty field has no word to
+   identify it, so its edge is what says it can be typed in (UX-26). */
 .input {
   flex: 1;
   min-width: 0;
   padding: 9px 11px;
   background: var(--tile);
-  border: 1px solid var(--edge-strong);
-  border-radius: 8px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
   font: inherit;
   /* 1rem (16px) is a floor, not a taste (UX-21): mobile Safari zooms the viewport to any field
      it focuses whose text is smaller, and a tap focuses this one. */
   font-size: 1rem;
   color: var(--ink);
+}
+
+.input::placeholder {
+  color: var(--ink-soft);
 }
 
 .input[aria-invalid='true'] {
@@ -79,9 +91,9 @@
 
 .button {
   padding: 9px 14px;
-  background: var(--tile);
-  border: 1px solid var(--edge-strong);
-  border-radius: 8px;
+  background: var(--fill);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -90,9 +102,9 @@
   margin-top: 16px;
   width: 100%;
   padding: 10px;
-  background: var(--accent-wash);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  color: var(--accent);
+  background: var(--fill);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  color: var(--ink);
   font-weight: 600;
 }

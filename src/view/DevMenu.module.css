@@ -1,3 +1,4 @@
+/* It floats, so it is glass (UX-26). */
 .panel {
   position: fixed;
   right: var(--gutter);
@@ -6,10 +7,12 @@
   display: grid;
   gap: 8px;
   padding: 14px;
-  background: var(--tile);
-  border: 1px solid var(--edge-strong);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  border: 1px solid var(--glass-edge);
   border-radius: var(--radius);
-  box-shadow: 0 12px 32px var(--shadow);
+  box-shadow: var(--glass-shadow);
   font-size: 0.875rem;
 }
 
@@ -19,10 +22,12 @@
   font-weight: 700;
 }
 
+/* The soft ink, for the same reason the menus' second lines take it: the faint ink does not
+   clear 4.5:1 on glass over a flower (UX-24). */
 .why {
   margin: 0;
   max-width: 24em;
-  color: var(--ink-faint);
+  color: var(--ink-soft);
 }
 
 .row {
@@ -32,9 +37,9 @@
 
 .button {
   padding: 7px 12px;
-  background: transparent;
-  border: 1px solid var(--edge-strong);
-  border-radius: 8px;
+  background: var(--fill);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
   font-size: 0.875rem;
 }
 

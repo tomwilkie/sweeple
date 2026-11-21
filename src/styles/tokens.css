@@ -4,6 +4,10 @@
  * grey is a flower of theirs, ink is a cross, red is a wrong flower, amber is a square you
  * tried that was already settled, and the accent is for anything you operate and for a hint's
  * highlights, so a hint reads as the game pointing rather than as a new colour to learn.
+ *
+ * The surfaces are fills, not outlines (UX-26): what tells a tile from the board, a panel from
+ * the page and a control from either is its fill, and `--rule`, the one-pixel edge everything
+ * still reserves, is transparent until a viewer asks for more contrast.
  */
 
 :root {
@@ -11,12 +15,20 @@
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
   --font-ui: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
+  /* The page and what stands on it, from the lightest down: a tile, the page, a panel, a
+     control, the board, a clue. A faded clue drops to the page's own paper, between a tile and
+     the board. */
   --paper: #f7f2e8;
   --paper-sunk: #efe7d8;
+  --fill: #e7ddc9;
+  --fill-hover: #dccfb5;
+  --board: #e4d9c3;
   --tile: #fffdf8;
-  --tile-clue: #e8dfcd;
+  --tile-clue: #d0c1a2;
+  --tile-done: #f7f2e8;
   --edge: #d9cdb6;
   --edge-strong: #bfae91;
+  --rule: transparent;
 
   --ink: #2f2a22;
   --ink-soft: #6d6353;
@@ -25,6 +37,8 @@
   --accent: #2f6b3d;
   --accent-soft: #6ea87c;
   --accent-wash: #e3efe4;
+  /* The words on a solid accent: the one tinted action a screen has. */
+  --on-accent: #fffdf8;
 
   --gold: #d8a02c;
   --gold-deep: #8a5f10;
@@ -41,7 +55,17 @@
 
   --shadow: rgb(47 42 34 / 12%);
 
-  --radius: 10px;
+  /* What floats is glass (UX-26): a tile's colour at 80%, over a blur of whatever is beneath
+     with its colour lifted a little, under a hairline of light rather than a rule. */
+  --glass: rgb(255 253 248 / 80%);
+  --glass-edge: rgb(255 255 255 / 55%);
+  --glass-filter: blur(24px) saturate(1.4);
+  --glass-shadow: 0 12px 32px var(--shadow);
+
+  /* One radius for the cards — the board, the panels, the menus, the dialog — and a smaller one
+     for the controls inside them. */
+  --radius: 14px;
+  --radius-control: 10px;
   --gutter: 16px;
   /* Every control in the chrome row is this tall, whatever its label runs to (UX-22). */
   --control-height: 2.25rem;
@@ -61,13 +85,20 @@
 }
 
 /* The dark theme, written once and pointed at twice: by the system default for a viewer who
-   has not chosen, and by the explicit choice for one who has. */
+   has not chosen, and by the explicit choice for one who has. The board is the deepest well
+   on the page and the tiles lift out of it, where in light they are the brightest thing on it;
+   the glass is a shade more opaque, because a bright flower under a dark panel takes more
+   covering than a dark cross under a light one. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --paper: #17150f;
-    --paper-sunk: #100e0a;
-    --tile: #25221a;
-    --tile-clue: #302c22;
+    --paper-sunk: #232018;
+    --fill: #2c281f;
+    --fill-hover: #383224;
+    --board: #0c0a07;
+    --tile: #272319;
+    --tile-clue: #3a3426;
+    --tile-done: #1d1a13;
     --edge: #3c3729;
     --edge-strong: #574f3c;
 
@@ -78,6 +109,7 @@
     --accent: #79c08c;
     --accent-soft: #3f7a50;
     --accent-wash: #1e2c21;
+    --on-accent: #17150f;
 
     --gold: #e9b849;
     --gold-deep: #f6d78c;
@@ -92,15 +124,22 @@
 
     --shadow: rgb(0 0 0 / 45%);
 
+    --glass: rgb(39 35 25 / 85%);
+    --glass-edge: rgb(255 255 255 / 10%);
+
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
   --paper: #17150f;
-  --paper-sunk: #100e0a;
-  --tile: #25221a;
-  --tile-clue: #302c22;
+  --paper-sunk: #232018;
+  --fill: #2c281f;
+  --fill-hover: #383224;
+  --board: #0c0a07;
+  --tile: #272319;
+  --tile-clue: #3a3426;
+  --tile-done: #1d1a13;
   --edge: #3c3729;
   --edge-strong: #574f3c;
 
@@ -111,6 +150,7 @@
   --accent: #79c08c;
   --accent-soft: #3f7a50;
   --accent-wash: #1e2c21;
+  --on-accent: #17150f;
 
   --gold: #e9b849;
   --gold-deep: #f6d78c;
@@ -125,5 +165,27 @@
 
   --shadow: rgb(0 0 0 / 45%);
 
+  --glass: rgb(39 35 25 / 85%);
+  --glass-edge: rgb(255 255 255 / 10%);
+
   color-scheme: dark;
+}
+
+/* Reduce Transparency and Increase Contrast both take the glass away: every floating surface
+   goes to the solid tile colour with a visible edge round it, and nothing is blurred. The
+   first of those queries is Chromium's alone, and a viewer asking for more contrast is asking
+   for the same thing (UX-26). */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --glass: var(--tile);
+    --glass-edge: var(--edge-strong);
+    --glass-filter: none;
+  }
+}
+
+/* Increase Contrast also brings the hairlines back, on every tile, panel and control. */
+@media (prefers-contrast: more) {
+  :root {
+    --rule: var(--edge-strong);
+  }
 }

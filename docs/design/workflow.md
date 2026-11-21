@@ -131,7 +131,8 @@ keyboard, and a focused button keeping Enter and Space from the board (UX-16), t
 amber one on a settled square (UX-18), a faded clue filling its blanks, a hint in both stages with
 its highlights on the board and gone afterwards and the readout clear of its panel (UX-15), the
 theme toggle, sharing, a bad code refused with a line saying so, the help dialog opening on its
-heading (UX-21), the page growing with the root font size (UX-25), reload,
+heading (UX-21), the page growing with the root font size (UX-25), the glass going solid and the
+rules coming back when more contrast is asked for (UX-26), reload,
 starting a new board (PLAY-12), finishing one, giving one up on the second press, pausing one on your own and taking it
 up where it stopped after a resume and after a reload (PLAY-17), the level a bare visit is dealt
 at (PLAY-18), the gutters (UX-5, skipped on

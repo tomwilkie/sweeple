@@ -14,17 +14,16 @@
 .action {
   flex: 1 1 96px;
   padding: 11px 14px;
-  background: var(--tile);
-  border: 1px solid var(--edge-strong);
-  border-radius: var(--radius);
+  background: var(--fill);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--ink);
 }
 
 .action:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--fill-hover);
 }
 
 .action:disabled {
@@ -33,7 +32,6 @@
 }
 
 .action[data-armed='true'] {
-  border-color: var(--wrong);
   color: var(--wrong);
   background: var(--wrong-wash);
 }

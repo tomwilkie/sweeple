@@ -1,0 +1,60 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "minimumReleaseAge": "3 days",
+  "schedule": ["* * * * 1"],
+  "customManagers": [
+    {
+      "description": "Values in workflows marked with a renovate comment, such as a Node version held in an env var",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s+[\\w-]+: \"?(?<currentValue>[^\"\\s]+)\"?"
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Routine bumps travel together; majors come one at a time, on their own, because those are the ones worth reading",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "production dependencies"
+    },
+    {
+      "description": "Routine bumps travel together; majors come one at a time, on their own, because those are the ones worth reading",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "development dependencies"
+    },
+    {
+      "description": "Every workflow runs the same Node, so every copy of its version moves in one pull request",
+      "matchDepNames": ["node"],
+      "groupName": "Node.js"
+    },
+    {
+      "description": "TypeScript stays below 6.1 while typescript-eslint's peer range does; see CLAUDE.md",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1.0"
+    },
+    {
+      "description": "Routine bumps to the actions in the workflows travel together; majors come one at a time",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "Playwright moves with the e2e job's runner image, by hand; see Dependencies in docs/design/workflow.md",
+      "matchPackageNames": ["@playwright/test"],
+      "enabled": false
+    },
+    {
+      "description": "@types/node tracks the Node that CI runs, so its major moves with the runtime, not on its own; see Dependencies in docs/design/workflow.md",
+      "matchPackageNames": ["@types/node"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
+  ]
+}

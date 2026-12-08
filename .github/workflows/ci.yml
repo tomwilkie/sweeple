@@ -5,23 +5,30 @@ on:
     branches: [main]
   pull_request:
 
+# Read-only unless a job asks for more; only `deploy` does.
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run it supersedes. On main a run is never
+# cancelled once started, because it may be part way through a deploy: the next one waits.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # The runtime is the LTS, not the newest release: Squiggle GB tried Node 26 and
   # `playwright install --with-deps chromium` hung twice in the same place. A new major here
-  # moves all three `node-version` lines in one pull request.
-  NODE_VERSION: '24'
+  # moves all three `node-version` lines in one pull request. Renovate reads the comment.
+  # renovate: datasource=node-version depName=node
+  NODE_VERSION: 24.23.0
 
 jobs:
   check:
     name: Lint, typecheck and test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -42,8 +49,8 @@ jobs:
     # image and `@playwright/test` move together; see "Dependencies" in docs/design/workflow.md.
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -52,7 +59,7 @@ jobs:
       # Three projects: a desktop and a phone viewport, plus the match project, which brings
       # a real Worker up beside the site and drives two browser contexts against it.
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: playwright-report
@@ -61,10 +68,10 @@ jobs:
 
   relay:
     name: Relay tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -79,12 +86,14 @@ jobs:
     needs: [check, e2e, relay]
     # A preview link nobody can trust, or a production deploy of a build that does not
     # typecheck, is worse than none. Forks and Dependabot cannot see the secrets and may not
-    # deploy in any case.
+    # deploy in any case; Renovate can see them, but a dependency bump gets the checks, not a
+    # preview.
     if: >-
       github.event_name == 'push' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
-       github.actor != 'dependabot[bot]')
-    runs-on: ubuntu-latest
+       github.actor != 'dependabot[bot]' &&
+       github.actor != 'renovate[bot]')
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       pull-requests: write
@@ -93,8 +102,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_OUTPUT_FILE_PATH: ${{ github.workspace }}/wrangler-output.ndjson
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -137,7 +146,7 @@ jobs:
 
       - name: Say where the preview is
         if: github.event_name == 'pull_request'
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           header: preview
           message: |

@@ -281,15 +281,20 @@ _Edit_ permission, that token and the account ID as the `CLOUDFLARE_API_TOKEN` a
 `CLOUDFLARE_ACCOUNT_ID` repository secrets, the custom domain attached to the site Worker, and
 `RELAY_URL` as a repository **variable** pointing at the relay
 (`wss://sweeple-relay.<subdomain>.workers.dev`). Neither Worker needs creating — the first
-`wrangler deploy` of each makes it. Pull requests from forks skip the job, as do Dependabot's:
-neither can see the secrets, and neither may deploy anyway.
+`wrangler deploy` of each makes it. Pull requests from forks skip the job, because they cannot
+see the secrets and may not deploy anyway. So do Renovate's, which can see the secrets: a
+dependency bump gets the checks, not a preview.
 
 ## Dependencies (WF-2)
 
-Dependabot opens the updates as pull requests, weekly, per `.github/dependabot.yml` — npm and the
-workflow actions both. Routine minor and patch bumps are grouped into one pull request each for
-runtime and dev dependencies; majors arrive one at a time, since those are the ones worth reading.
-Each gets the full check suite and no preview.
+Renovate opens the updates as pull requests, on Mondays, per `renovate.json` — npm, the workflow
+actions, the Node version in the workflows and the runner images. Every action is pinned to a
+commit SHA with its version in a comment, and Renovate moves both. Nothing is proposed until it
+has been out for three days. Routine minor and patch bumps are grouped into one pull request each
+for runtime and dev dependencies, and for the actions; majors arrive one at a time, since those
+are the ones worth reading. Each gets the full check suite and no preview. Renovate replaced
+Dependabot in December 2026, because every repository here uses the one bot; Dependabot's
+vulnerability alerts stay on.
 
 The versions are Squiggle GB's, taken as they stand on the day this record is written so the two
 projects can be kept in step by the same bot: React 19, Vite 8, Vitest 5 with the matching
@@ -309,7 +314,7 @@ are not free to move on their own, and the config says so where somebody changin
   26.04 in November 2026 under a Playwright pinned at 1.56.1: the same commit passed on a pull
   request and failed on `main` five days later. The job now names its image, `ubuntu-26.04`, and
   Playwright is 1.65.1 to match it; a bump to either is checked against the other, which is why
-  Dependabot leaves Playwright alone. Playwright was first pinned to match the Chromium in the
+  Renovate leaves Playwright alone. Playwright was first pinned to match the Chromium in the
   dev environment, at `/opt/pw-browsers`; that browser no longer matches, so the browser suite
   there needs one installed for 1.65.1 before it can run.
 

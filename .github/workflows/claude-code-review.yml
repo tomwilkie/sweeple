@@ -4,9 +4,13 @@ on:
   pull_request:
     types: [opened, synchronize, ready_for_review, reopened]
 
+# Read-only by default; the job below grants what the review needs.
+permissions:
+  contents: read
+
 jobs:
   claude-review:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # Three ways in, and the action takes whichever is filled: a subscription's OAuth
     # token, an API key, or workload identity federation, which is identifiers rather
     # than a credential and so lives in repository variables. `if:` cannot see the
@@ -34,14 +38,14 @@ jobs:
 
       - name: Checkout repository
         if: env.CREDENTIALLED != ''
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
 
       - name: Run Claude Code Review
         id: claude-review
         if: env.CREDENTIALLED != ''
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           # An unset secret arrives as the empty string, which the action reads as absent,
           # so all four can be passed and the configured one wins. A static credential

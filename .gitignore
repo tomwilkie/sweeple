@@ -9,3 +9,8 @@ dist-single/
 
 # Scratch worktrees for parallel agents; never work product.
 .claude/worktrees/
+
+# Local secrets: wrangler's .dev.vars and any .env file.
+.dev.vars*
+.env
+.env.*

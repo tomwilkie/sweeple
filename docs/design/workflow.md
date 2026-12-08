@@ -20,6 +20,7 @@ Only the requirements about the workflow live here, numbered `WF-1` upwards — 
 | WF-8  | Requirement numbers carry a prefix per document, so two branches writing about different parts of the game cannot collide over one                                    |
 | WF-9  | The design record precedes the code: every milestone is built to these documents, and the figures they hold as targets are replaced by measurements as they are taken |
 | WF-10 | Either workflow takes whichever Anthropic credential the repository has, and a repository with none gets a skipped check rather than a red one                        |
+| WF-11 | Renovate's pull requests get the same Claude review as anyone else's                                                                                                  |
 
 **This project copies Squiggle GB's workflow wholesale**, which is what the brief asked for, and
 every requirement here except WF-9 is that project's requirement with the name changed. The
@@ -363,6 +364,12 @@ guards every step on it; with nothing configured the job writes two lines into t
 what is missing and which secret turns it on — and passes. A review that did not happen is not a
 failing check, and a red check that means nothing teaches a reader to ignore the red ones that mean
 something.
+
+**The review runs on Renovate's pull requests too (WF-11).** The action refuses a run that a bot
+started unless that bot is named in `allowed_bots`. Dependabot's runs could not read the secrets,
+so its pull requests took the skipped path and passed. Renovate's can read them, so without the
+entry every dependency update would come back with a red check that says nothing about the update.
+The review workflow names `renovate[bot]`.
 
 **The starter template that `/install-github-app` writes undoes both of the paragraphs above**, and
 did, in the pull request that installed the app here. It sets every `permissions:` line to `read`,

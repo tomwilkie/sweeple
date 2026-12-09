@@ -56,7 +56,7 @@ jobs:
           anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           # Renovate's pull requests are reviewed like anyone else's (WF-11). The action
           # refuses a run that a bot started unless the bot is named here.
-          allowed_bots: 'renovate[bot]'
+          allowed_bots: 'renovate'
           # A review of this repository is a review against its record, which is the whole
           # reason the record is written before the code (WF-9).
           prompt: |

@@ -20,7 +20,7 @@ env:
   # `playwright install --with-deps chromium` hung twice in the same place. A new major here
   # moves all three `node-version` lines in one pull request. Renovate reads the comment.
   # renovate: datasource=node-version depName=node
-  NODE_VERSION: 24.23.0
+  NODE_VERSION: 26.14.0
 
 jobs:
   check:

@@ -369,7 +369,7 @@ something.
 started unless that bot is named in `allowed_bots`. Dependabot's runs could not read the secrets,
 so its pull requests took the skipped path and passed. Renovate's can read them, so without the
 entry every dependency update would come back with a red check that says nothing about the update.
-The review workflow names `renovate[bot]`.
+The review workflow names `renovate`, as every repository here does.
 
 **The starter template that `/install-github-app` writes undoes both of the paragraphs above**, and
 did, in the pull request that installed the app here. It sets every `permissions:` line to `read`,

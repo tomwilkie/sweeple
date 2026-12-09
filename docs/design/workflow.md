@@ -288,7 +288,7 @@ dependency bump gets the checks, not a preview.
 
 ## Dependencies (WF-2)
 
-Renovate opens the updates as pull requests, on Mondays, per `renovate.json` — npm, the workflow
+Renovate opens the updates as pull requests, on Mondays, Wednesdays and Fridays, per `renovate.json` — npm, the workflow
 actions, the Node version in the workflows and the runner images. Every action is pinned to a
 commit SHA with its version in a comment, and Renovate moves both. Nothing is proposed until it
 has been out for three days. Routine minor and patch bumps are grouped into one pull request each

@@ -10,6 +10,10 @@ permissions:
 
 jobs:
   claude-review:
+    # Skip pull requests opened by bots (Renovate, the release app), and pushes by bots
+    # to anyone's pull request. Bot changes are dependency and release bumps, which the
+    # required checks already cover.
+    if: ${{ github.event.pull_request.user.type != 'Bot' && !endsWith(github.actor, '[bot]') }}
     runs-on: ubuntu-26.04
     # Three ways in, and the action takes whichever is filled: a subscription's OAuth
     # token, an API key, or workload identity federation, which is identifiers rather
@@ -54,9 +58,6 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
           anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
-          # Renovate's pull requests are reviewed like anyone else's (WF-11). The action
-          # refuses a run that a bot started unless the bot is named here.
-          allowed_bots: 'renovate'
           # A review of this repository is a review against its record, which is the whole
           # reason the record is written before the code (WF-9).
           prompt: |

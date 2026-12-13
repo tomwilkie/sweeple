@@ -175,6 +175,20 @@ silent 180-second timeout with no test ever running.
 `lcov` plus `json-summary` written to `coverage/`. CI needs no separate step — the `check` job
 runs `npm test`, and the thresholds in `vite.config.ts` are what fails it.
 
+**The thresholds are set from the first real measurement, and only ever go up.** They are the
+measured figures rounded down to whole percent — overall, and a floor of their own for
+`src/model/**`, because the model is the game and it is plain TypeScript with no excuse for a
+gap. They are raised when the real number rises, and never lowered to turn a red build green: a
+threshold lowered is the gate taken off. Measured on 2026-09-19, with the other player's working
+on the board:
+
+|                | Statements | Branches | Functions | Lines  |
+| -------------- | ---------- | -------- | --------- | ------ |
+| Measured       | 96.28%     | 93.1%    | 97.42%    | 97.65% |
+| Threshold      | 96%        | 93%      | 97%       | 97%    |
+| `src/model/**` | 98.25%     | 95.33%   | 100%      | 100%   |
+| Its threshold  | 98%        | 95%      | 100%      | 100%   |
+
 **The relay is measured by its own run, with its own thresholds.** `npm run test:worker`
 instruments `worker/index.ts` with Istanbul's counters before `wrangler dev` bundles it, and
 `worker/relayCoverage.ts` reads the counters back out of workerd through the inspector when the
@@ -193,20 +207,6 @@ The `relay` job uploads `coverage/worker/lcov.info` to Codecov under the flag `w
 unit report goes up under `app`, so that the two reports stay apart. As with the unit report, it
 signs in with the run's OIDC token, `id-token: write` is on that job alone, and an upload Codecov
 refuses does not fail the run: the thresholds are the gate.
-
-**The thresholds are set from the first real measurement, and only ever go up.** They are the
-measured figures rounded down to whole percent — overall, and a floor of their own for
-`src/model/**`, because the model is the game and it is plain TypeScript with no excuse for a
-gap. They are raised when the real number rises, and never lowered to turn a red build green: a
-threshold lowered is the gate taken off. Measured on 2026-09-19, with the other player's working
-on the board:
-
-|                | Statements | Branches | Functions | Lines  |
-| -------------- | ---------- | -------- | --------- | ------ |
-| Measured       | 96.28%     | 93.1%    | 97.42%    | 97.65% |
-| Threshold      | 96%        | 93%      | 97%       | 97%    |
-| `src/model/**` | 98.25%     | 95.33%   | 100%      | 100%   |
-| Its threshold  | 98%        | 95%      | 100%      | 100%   |
 
 The relay's figures, from the relay suite, measured on 2026-12-13:
 

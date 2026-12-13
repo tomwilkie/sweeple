@@ -5,7 +5,8 @@ on:
     branches: [main]
   pull_request:
 
-# Read-only unless a job asks for more; only `deploy` does.
+# Read-only unless a job asks for more: the jobs that upload coverage, for Codecov's OIDC token,
+# and `deploy`, for its comment.
 permissions:
   contents: read
 
@@ -26,6 +27,10 @@ jobs:
   check:
     name: Lint, typecheck and test
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      # Codecov takes an OIDC token rather than a stored one.
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -38,6 +43,14 @@ jobs:
       - run: npm run typecheck
       # The coverage gate is thresholds in vite.config.ts, so this one step is the check (WF-5).
       - run: npm test
+      # The report is for the badge and the history; the thresholds above are the gate, so an
+      # upload that fails does not fail the run.
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: coverage/lcov.info
+          flags: app
+          fail_ci_if_error: false
       - run: npm run build
       # A Worker configuration that does not load is a red pull request rather than a red main.
       - run: npm run deploy:check

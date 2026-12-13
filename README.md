@@ -1,5 +1,7 @@
 # Sweeple
 
+[![CI](https://github.com/tomwilkie/sweeple/actions/workflows/ci.yml/badge.svg)](https://github.com/tomwilkie/sweeple/actions/workflows/ci.yml) [![Coverage](https://codecov.io/gh/tomwilkie/sweeple/graph/badge.svg)](https://codecov.io/gh/tomwilkie/sweeple)
+
 A logic puzzle in the style of [Sunflowers](https://sunflowersgame.com), for two: number clues say
 how many flowers stand in the squares around them, every board can be solved by reasoning alone,
 and two of you race to plant the flowers on one board, each from your own phone.

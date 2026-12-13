@@ -175,6 +175,12 @@ silent 180-second timeout with no test ever running.
 `lcov` plus `json-summary` written to `coverage/`. CI needs no separate step — the `check` job
 runs `npm test`, and the thresholds in `vite.config.ts` are what fails it.
 
+The `check` job then uploads `coverage/lcov.info` to Codecov, which draws the coverage badge in
+the README and keeps the history. It signs in with the run's OIDC token rather than a stored one,
+so `id-token: write` is on that job alone, and `fail_ci_if_error` is off: the thresholds are the
+gate, and an upload Codecov refuses — the repository not yet activated there, say — is no reason
+to turn a pull request red.
+
 **The thresholds are set from the first real measurement, and only ever go up.** They are the
 measured figures rounded down to whole percent — overall, and a floor of their own for
 `src/model/**`, because the model is the game and it is plain TypeScript with no excuse for a

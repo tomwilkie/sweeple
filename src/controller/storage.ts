@@ -105,9 +105,6 @@ export function saveGame(code: string, snapshot: Snapshot, store: Storage): void
   write(store, Object.fromEntries(kept));
 }
 
-/** How many boards are kept, for the test that holds the pruning to its number. */
-export const BOARDS_KEPT = KEEP;
-
 /**
  * The level to deal at when the address bar names no board (PLAY-18), or null when nothing
  * has been asked for yet or what is stored is not a level this game has.

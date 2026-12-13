@@ -91,11 +91,6 @@ export class MatchSocket {
     else this.#waiting.push(message);
   }
 
-  /** How many messages are waiting for the socket to open, for the test that holds them. */
-  get waiting(): number {
-    return this.#waiting.length;
-  }
-
   close(): void {
     this.#closed = true;
     if (this.#retry !== null) clearTimeout(this.#retry);

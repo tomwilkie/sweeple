@@ -65,7 +65,7 @@ helpers:
   and a test asserts the solver stops short of a board that needs them rather than guessing.
 - **The generator** (ARCH-3): every invariant under _Generation_ in
   [architecture.md](architecture.md), across every level and a run of seeds; that the same seed
-  rebuilds the same board and a rejected seed is rejected every time; and that the difficulty
+  rebuilds the same board and a seed no candidate passes for yields none; and that the difficulty
   table gets harder in the sense it claims — a Medium board forces a subset, a Hard an overlap,
   an Expert a what-if — with the zero-clue rule and the openings floor holding on each.
 - **The reducer**: every verdict and transition; that a wrong flower costs a life and becomes a

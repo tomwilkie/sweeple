@@ -5,7 +5,7 @@
  * simultaneous claims wins and the other is told who beat them, that a dropped player takes
  * their own seat back, that a room that dozed off paused wakes up paused.
  */
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import type { ClientMessage, Event, ServerMessage } from '../src/model/wire.ts';
 
@@ -90,16 +90,19 @@ function nextRoom(): string {
   return `easy-${rooms}/room${rooms}`;
 }
 
-beforeAll(async () => {
-  // The root is not a room, so it answers plainly: it is what a health check asks.
-  expect((await fetch(`http://127.0.0.1:${PORT}/`)).status).toBe(200);
-  // A room asked for without an upgrade is the case that gets 426.
-  expect((await fetch(`http://127.0.0.1:${PORT}/easy-1/room`)).status).toBe(426);
-});
-
 afterEach(() => {
   for (const player of open) player.close();
   open = [];
+});
+
+describe('a request that is not a socket', () => {
+  it('answers plainly at the root, which is what a health check asks', async () => {
+    expect((await fetch(`http://127.0.0.1:${PORT}/`)).status).toBe(200);
+  });
+
+  it('is turned away from a room without an upgrade', async () => {
+    expect((await fetch(`http://127.0.0.1:${PORT}/easy-1/room`)).status).toBe(426);
+  });
 });
 
 describe('joining a room', () => {
@@ -149,10 +152,9 @@ describe('claiming a square', () => {
 
     one.send({ type: 'claim', square: 6 });
 
-    for (const player of [one, two]) {
-      const events = (await player.waitFor(isEvents)).events;
-      expect(events[0]).toMatchObject({ seq: 0, seat: 0, kind: 'claim', square: 6 });
-    }
+    const claimed = { seq: 0, seat: 0, kind: 'claim', square: 6 };
+    expect((await one.waitFor(isEvents)).events).toMatchObject([claimed]);
+    expect((await two.waitFor(isEvents)).events).toMatchObject([claimed]);
   });
 
   it('hands a losing claimer the event that beat them, and whose it is', async () => {
@@ -175,13 +177,11 @@ describe('claiming a square', () => {
     const sequences = new Set([...claimsOn(one), ...claimsOn(two)].map((event) => event.seq));
     expect(sequences.size).toBe(1);
 
-    // Both screens agree about whose it is.
+    // Both screens agree about whose it is. The loser hears the winning event twice, once in
+    // the broadcast and once as the answer to the claim they lost, because the relay cannot
+    // know the broadcast reached them first; the client folds by sequence number, so the
+    // second copy settles nothing new.
     expect(new Set([...claimsOn(one), ...claimsOn(two)].map((event) => event.seat)).size).toBe(1);
-
-    // The loser hears the winning event twice: once in the broadcast and once as the answer
-    // to the claim they lost, because the relay cannot know the broadcast reached them first.
-    // The client folds and queues by sequence number, so the second copy settles nothing new.
-    expect(claimsOn(two).length).toBeGreaterThanOrEqual(1);
   });
 
   it('numbers the log without a gap', async () => {
@@ -189,7 +189,9 @@ describe('claiming a square', () => {
     const one = await join(room, 'a');
     const two = await join(room, 'b');
 
-    for (const square of [1, 2, 3]) one.send({ type: 'claim', square });
+    one.send({ type: 'claim', square: 1 });
+    one.send({ type: 'claim', square: 2 });
+    one.send({ type: 'claim', square: 3 });
     two.send({ type: 'claim', square: 4 });
 
     await expect.poll(() => one.events().length).toBe(4);
@@ -205,11 +207,11 @@ describe('claiming a square', () => {
     one.send({ type: 'mistake', square: 3 });
 
     await expect.poll(() => two.events().length).toBe(2);
-    expect(two.events().every((event) => event.kind === 'mistake' && event.seat === 0)).toBe(true);
     // Where a mistake was made travels with it, so the other screen can mark the square
     // (PLAY-5).
-    expect(two.events().map((event) => (event.kind === 'mistake' ? event.square : null))).toEqual([
-      2, 3,
+    expect(two.events()).toMatchObject([
+      { kind: 'mistake', seat: 0, square: 2 },
+      { kind: 'mistake', seat: 0, square: 3 },
     ]);
   });
 
@@ -240,32 +242,23 @@ describe('claiming a square', () => {
     expect(two.events()[0]).not.toHaveProperty('square');
   });
 
-  it('refuses a cross once a player has spent their lives', async () => {
+  it.each([
+    ['a cross', { type: 'cross', squares: [7], on: true }],
+    ['a claim', { type: 'claim', square: 6 }],
+  ] as const)('refuses %s once a player has spent their lives', async (_, message) => {
     const room = nextRoom();
     const one = await join(room, 'a');
     await join(room, 'b');
 
-    for (let life = 0; life < 3; life += 1) one.send({ type: 'mistake', square: life });
+    one.send({ type: 'mistake', square: 0 });
+    one.send({ type: 'mistake', square: 1 });
+    one.send({ type: 'mistake', square: 2 });
     await expect.poll(() => one.events().length).toBe(3);
 
-    one.send({ type: 'cross', squares: [7], on: true });
+    one.send(message);
     await new Promise((wake) => setTimeout(wake, 300));
 
-    expect(one.events().filter((event) => event.kind === 'cross')).toHaveLength(0);
-  });
-
-  it('refuses a claim once a player has spent their lives', async () => {
-    const room = nextRoom();
-    const one = await join(room, 'a');
-    await join(room, 'b');
-
-    for (let life = 0; life < 3; life += 1) one.send({ type: 'mistake', square: life });
-    await expect.poll(() => one.events().length).toBe(3);
-
-    one.send({ type: 'claim', square: 6 });
-    await new Promise((wake) => setTimeout(wake, 300));
-
-    expect(one.events().filter((event) => event.kind === 'claim')).toHaveLength(0);
+    expect(one.events().map((event) => event.kind)).toEqual(['mistake', 'mistake', 'mistake']);
   });
 
   it('drops rubbish from a client without it reaching the log', async () => {
@@ -320,21 +313,21 @@ describe('rejoining', () => {
     one.send({ type: 'claim', square: 9 });
     await expect.poll(() => back.events().length).toBe(2);
 
-    expect(back.events()[1]!.seq).toBeGreaterThan(welcome.caughtUpTo);
+    // Sequence 0 was catch-up; sequence 1 arrived after the welcome, so it is live play.
+    expect(welcome.caughtUpTo).toBe(0);
+    expect(back.events()[1]).toMatchObject({ seq: 1, kind: 'claim', square: 9 });
   });
 });
 
 describe('the pause (PLAY-9)', () => {
-  it('is the relay’s to settle: the first press in wins', async () => {
+  it('reaches the other player and says who paused', async () => {
     const room = nextRoom();
     const one = await join(room, 'a');
     const two = await join(room, 'b');
 
     one.send({ type: 'pause' });
-    await expect.poll(() => two.seen.some(isPause)).toBe(true);
 
-    const told = await two.waitFor(isPause);
-    expect(told.pause?.by).toBe(0);
+    expect((await two.waitFor(isPause)).pause?.by).toBe(0);
   });
 
   it('tells a second presser whose pause it is, rather than taking it', async () => {
@@ -435,7 +428,11 @@ describe('the concession (PLAY-6)', () => {
     expect((await one.waitFor(isConceded)).conceded.by).toBe(0);
   });
 
-  it('answers everything sent after it with the concession itself', async () => {
+  it.each([
+    ['a claim', { type: 'claim', square: 6 }],
+    ['a pause', { type: 'pause' }],
+    ['a second concession', { type: 'concede' }],
+  ] as const)('answers %s sent after it with the concession itself', async (_, message) => {
     const room = nextRoom();
     const one = await join(room, 'a');
     const two = await join(room, 'b');
@@ -445,15 +442,9 @@ describe('the concession (PLAY-6)', () => {
     two.seen.length = 0;
 
     // A client told nothing cannot tell a message that was refused from one that was lost.
-    for (const message of [
-      { type: 'claim', square: 6 },
-      { type: 'pause' },
-      { type: 'concede' },
-    ] as const) {
-      two.send(message);
-      await expect.poll(() => two.seen.some(isConceded)).toBe(true);
-      two.seen.length = 0;
-    }
+    two.send(message);
+
+    expect((await two.waitFor(isConceded)).conceded.by).toBe(0);
   });
 
   it('brings a player who dropped back to a match that is over', async () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { gameReducer, newGame, type Action } from './game.ts';
 import { progressOf, standing } from './progress.ts';
 import { scenario } from './testBoards.ts';
-import { MAX_LIVES, type GameState } from './types.ts';
+import type { GameState } from './types.ts';
 
 // Three flowers, at 6, 9 and 15.
 const { puzzle } = scenario(`
@@ -37,7 +37,7 @@ describe('a solo bar', () => {
       total: 3,
       found: 0,
       flowers: { you: 0, them: 0 },
-      lives: { you: MAX_LIVES, them: MAX_LIVES },
+      lives: { you: 3, them: 3 },
       players: 1,
       finished: false,
       how: null,
@@ -53,12 +53,11 @@ describe('a solo bar', () => {
   });
 
   it('moves neither the bar nor the count when a life is lost', () => {
-    const before = solo(play(empty, plant(6)));
-    const after = solo(play(empty, plant(6), plant(1)));
-
-    expect(after.found).toBe(before.found);
-    expect(after.flowers).toEqual(before.flowers);
-    expect(after.lives.you).toBe(MAX_LIVES - 1);
+    expect(solo(play(empty, plant(6), plant(1)))).toMatchObject({
+      found: 1,
+      flowers: { you: 1, them: 0 },
+      lives: { you: 2 },
+    });
   });
 
   it('says out of lives on a third mistake', () => {
@@ -116,7 +115,7 @@ describe('a match split two ways', () => {
   it('counts both players’ lives', () => {
     const bruised = play(empty, plant(1), { type: 'mistake', by: 'them', now: 0 });
 
-    expect(match(bruised).lives).toEqual({ you: MAX_LIVES - 1, them: MAX_LIVES - 1 });
+    expect(match(bruised).lives).toEqual({ you: 2, them: 2 });
   });
 
   it('fills the bar whoever planted the flowers', () => {

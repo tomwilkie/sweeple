@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MatchSocket, playerId, relayUrl, type Connection } from './matchSocket.ts';
 import type { ServerMessage } from '../model/wire.ts';
 
-/** A socket the test drives: no browser, no relay, just the events a real one fires. */
-class FakeSocket {
+/**
+ * A socket the test drives: no browser, no relay, just the events a real one fires. It
+ * implements the part of `WebSocket` the class calls by name, so a renamed method fails here.
+ */
+class FakeSocket implements Pick<WebSocket, 'readyState' | 'send' | 'close'> {
   static last: FakeSocket | null = null;
   static opened: string[] = [];
 
-  readyState = 0;
+  readyState: WebSocket['readyState'] = 0;
   sent: string[] = [];
   #listeners = new Map<string, ((event: unknown) => void)[]>();
 
@@ -53,6 +56,11 @@ function build() {
   return { socket, seen, states, fake: () => FakeSocket.last! };
 }
 
+// The reconnecting specs run on fake timers; every spec gets the real ones back.
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('the match socket', () => {
   it('opens on the url it is given and says it is connecting', () => {
     const { states } = build();
@@ -83,70 +91,64 @@ describe('the match socket', () => {
 
     socket.send({ type: 'claim', square: 6 });
     socket.send({ type: 'claim', square: 9 });
-    expect(socket.waiting).toBe(2);
     expect(fake().sent).toEqual([]);
 
     fake().fire('open');
 
     expect(fake().sent).toEqual(['{"type":"claim","square":6}', '{"type":"claim","square":9}']);
-    expect(socket.waiting).toBe(0);
   });
 
   it('reconnects after a drop, with a backoff', () => {
     vi.useFakeTimers();
-    try {
-      const { states, fake } = build();
-      fake().fire('open');
-      fake().fire('close');
+    const { states, fake } = build();
+    fake().fire('open');
+    fake().fire('close');
 
-      expect(states).toEqual(['connecting', 'open', 'closed']);
-      expect(FakeSocket.opened).toHaveLength(1);
+    expect(states).toEqual(['connecting', 'open', 'closed']);
+    expect(FakeSocket.opened).toHaveLength(1);
 
-      vi.advanceTimersByTime(500);
-      expect(FakeSocket.opened).toHaveLength(2);
+    vi.advanceTimersByTime(500);
+    expect(FakeSocket.opened).toHaveLength(2);
 
-      // The second wait is longer than the first, so a relay that is down is not hammered.
-      FakeSocket.last!.fire('close');
-      vi.advanceTimersByTime(500);
-      expect(FakeSocket.opened).toHaveLength(2);
-      vi.advanceTimersByTime(500);
-      expect(FakeSocket.opened).toHaveLength(3);
-    } finally {
-      vi.useRealTimers();
-    }
+    // The second wait is longer than the first, so a relay that is down is not hammered.
+    FakeSocket.last!.fire('close');
+    vi.advanceTimersByTime(500);
+    expect(FakeSocket.opened).toHaveLength(2);
+    vi.advanceTimersByTime(500);
+    expect(FakeSocket.opened).toHaveLength(3);
   });
 
   it('starts the backoff again after a connection that worked', () => {
     vi.useFakeTimers();
-    try {
-      const { fake } = build();
-      fake().fire('open');
-      fake().fire('close');
-      vi.advanceTimersByTime(500);
+    const { fake } = build();
+    fake().fire('open');
+    fake().fire('close');
+    vi.advanceTimersByTime(500);
 
-      FakeSocket.last!.fire('open');
-      FakeSocket.last!.fire('close');
-      vi.advanceTimersByTime(500);
+    FakeSocket.last!.fire('open');
+    FakeSocket.last!.fire('close');
+    vi.advanceTimersByTime(500);
 
-      expect(FakeSocket.opened).toHaveLength(3);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(FakeSocket.opened).toHaveLength(3);
   });
 
-  it('holds a message the socket refused, so nothing is lost to a half-open connection', () => {
+  it('holds a message the socket refused, and sends it on the next connection', () => {
+    vi.useFakeTimers();
     const { socket, fake } = build();
     fake().fire('open');
 
     // Open as far as the socket says, but throwing: a connection that has gone without the
-    // close event having landed yet.
-    fake().readyState = 1;
+    // close event having landed yet. Nothing is lost to it.
     fake().send = () => {
       throw new Error('gone');
     };
-
     socket.send({ type: 'claim', square: 6 });
-    expect(socket.waiting).toBe(1);
+
+    fake().fire('close');
+    vi.advanceTimersByTime(500);
+    fake().fire('open');
+
+    expect(fake().sent).toEqual(['{"type":"claim","square":6}']);
   });
 
   it('shrugs off an error event, since the close after it is where the retry lives', () => {
@@ -168,18 +170,14 @@ describe('the match socket', () => {
 
   it('stops reconnecting once it is closed for good', () => {
     vi.useFakeTimers();
-    try {
-      const { socket, fake } = build();
-      fake().fire('open');
-      socket.close();
-      fake().fire('close');
+    const { socket, fake } = build();
+    fake().fire('open');
+    socket.close();
+    fake().fire('close');
 
-      vi.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(60_000);
 
-      expect(FakeSocket.opened).toHaveLength(1);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(FakeSocket.opened).toHaveLength(1);
   });
 });
 
@@ -232,11 +230,11 @@ describe('relayUrl', () => {
     expect(relayUrl('r', 'easy-1', 'a b&c', 'wss://x')).toBe('wss://x/easy-1/r?player=a%20b%26c');
   });
 
-  it('falls back to the page\u2019s own origin when the build was told nothing', () => {
+  it.each([
+    ['nothing', undefined],
+    ['an empty string', ''],
+  ])('falls back to the page’s own origin when the build was told %s', (_, base) => {
     // Which is what `wrangler dev` gives you, and what a page served beside the relay wants.
-    expect(relayUrl('r', 'easy-1', 'me')).toBe(`ws://${window.location.host}/easy-1/r?player=me`);
-    expect(relayUrl('r', 'easy-1', 'me', '')).toBe(
-      `ws://${window.location.host}/easy-1/r?player=me`,
-    );
+    expect(relayUrl('r', 'easy-1', 'me', base)).toBe('ws://localhost:3000/easy-1/r?player=me');
   });
 });

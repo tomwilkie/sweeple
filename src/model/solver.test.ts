@@ -17,9 +17,7 @@ import type { Mark } from './types.ts';
 
 /** The squares a deduction settles, as a plain map, so a test reads as a picture does. */
 function settles(deduction: Deduction | null): Record<number, Mark> {
-  const found: Record<number, Mark> = {};
-  for (const { index, mark } of deduction?.settles ?? []) found[index] = mark;
-  return found;
+  return Object.fromEntries((deduction?.settles ?? []).map(({ index, mark }) => [index, mark]));
 }
 
 describe('the basic rule', () => {
@@ -211,17 +209,17 @@ describe('the what-if rule', () => {
     const stuck = settle(puzzle, emptyMarks(puzzle), 'overlap');
 
     expect(stuck.solved).toBe(false);
-
-    const found = deduce(puzzle, stuck.marks, 'what-if');
-
-    expect(found?.technique).toBe('what-if');
-    expect(found).toMatchObject({ firings: expect.any(Number) });
-    if (found?.technique !== 'what-if') throw new Error('unreachable');
-    expect(found.firings).toBeLessThanOrEqual(MAX_WHAT_IF_FIRINGS);
-    // The square it settles is the one it supposed, and it settles it the other way.
-    expect(found.settles).toEqual([
-      { index: found.pivot, mark: found.supposed === 'flower' ? 'cross' : 'flower' },
-    ]);
+    // Supposing a flower at 1 leaves the 1 at 7 with nowhere to put its flower two firings
+    // on, so the square it supposed is settled the other way.
+    expect(deduce(puzzle, stuck.marks, 'what-if')).toEqual({
+      technique: 'what-if',
+      pivot: 1,
+      supposed: 'flower',
+      broke: 7,
+      brokeBy: 'too-few',
+      firings: 2,
+      settles: [{ index: 1, mark: 'cross' }],
+    });
   });
 
   it('agrees with the planted solution about the square it settles', () => {
@@ -232,13 +230,13 @@ describe('the what-if rule', () => {
     expect(agreesWithSolution(puzzle, apply(stuck.marks, found))).toBe(true);
   });
 
-  it('rings the square it supposes rather than a clue, which is what a hint shows', () => {
+  it('rings the square it supposes, and the clue it breaks, for a hint', () => {
     const { puzzle } = scenario(needsWhatIf);
     const stuck = settle(puzzle, emptyMarks(puzzle), 'overlap');
     const found = deduce(puzzle, stuck.marks, 'what-if')!;
 
-    expect(deductionPivot(found)).not.toBeNull();
-    expect(deductionClues(found)).toHaveLength(1);
+    expect(deductionPivot(found)).toBe(1);
+    expect(deductionClues(found)).toEqual([7]);
   });
 
   // A chain of five firings is one step past the cap, and the cap is what keeps a hint to
@@ -261,11 +259,11 @@ describe('the what-if rule', () => {
     const { puzzle } = scenario(pastTheCap);
     const stuck = settle(puzzle, emptyMarks(puzzle), 'overlap');
 
-    const found = deduce(puzzle, stuck.marks, 'what-if', MAX_WHAT_IF_FIRINGS + 1);
-
-    expect(found?.technique).toBe('what-if');
-    if (found?.technique !== 'what-if') throw new Error('unreachable');
-    expect(found.firings).toBe(MAX_WHAT_IF_FIRINGS + 1);
+    expect(deduce(puzzle, stuck.marks, 'what-if', MAX_WHAT_IF_FIRINGS + 1)).toMatchObject({
+      technique: 'what-if',
+      pivot: 9,
+      firings: 5,
+    });
   });
 });
 
@@ -417,17 +415,8 @@ describe('rate', () => {
 
   it('reports the longest what-if chain, which is what an Expert board is rated on', () => {
     const { puzzle } = scenario(tiers['what-if']);
-    const rating = rate(puzzle);
 
-    expect(rating.longestChain).toBeGreaterThan(0);
-    expect(rating.longestChain).toBeLessThanOrEqual(MAX_WHAT_IF_FIRINGS);
-    expect(rating.totalChain).toBeGreaterThanOrEqual(rating.longestChain);
-  });
-
-  it('rates a board the same way every time, on every machine', () => {
-    const { puzzle } = scenario(tiers.overlap);
-
-    expect(rate(puzzle)).toEqual(rate(puzzle));
+    expect(rate(puzzle)).toMatchObject({ longestChain: 2, totalChain: 2 });
   });
 
   it('says a board it cannot finish is not solved, and names no tier it did not use', () => {

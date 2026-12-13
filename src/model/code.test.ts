@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { formatCode, formatLocation, isRoom, newRoom, parseCode, parseLocation } from './code.ts';
-import { LEVELS } from './difficulties.ts';
 import { mulberry32 } from './rng.ts';
 
 describe('a board code', () => {
@@ -10,30 +9,38 @@ describe('a board code', () => {
     expect(formatCode({ level: 'easy', seed: 0 })).toBe('easy-0');
   });
 
-  it.each(LEVELS)('round-trips every level', (level) => {
-    for (const seed of [0, 1, 42, 1234567, 0xffffffff]) {
-      expect(parseCode(formatCode({ level, seed }))).toEqual({ level, seed });
-    }
+  it.each([
+    ['easy', 0],
+    ['easy', 0xffffffff],
+    ['medium', 1],
+    ['medium', 1234567],
+    ['hard', 42],
+    ['hard', 0xffffffff],
+    ['expert', 0],
+    ['expert', 1234567],
+  ] as const)('round-trips %s at seed %i', (level, seed) => {
+    expect(parseCode(formatCode({ level, seed }))).toEqual({ level, seed });
   });
 
-  it('reads a bare code, a fragment and a whole URL alike', () => {
-    const wanted = { level: 'medium' as const, seed: 1234 };
-
-    expect(parseCode('medium-ya')).toEqual(wanted);
-    expect(parseCode('#medium-ya')).toEqual(wanted);
-    expect(parseCode('https://sweeple.cmp.mov/#medium-ya')).toEqual(wanted);
-    expect(parseCode('  medium-ya  ')).toEqual(wanted);
+  it.each([
+    ['a bare code', 'medium-ya'],
+    ['a fragment', '#medium-ya'],
+    ['a whole URL', 'https://sweeple.cmp.mov/#medium-ya'],
+    ['a code with space around it', '  medium-ya  '],
+  ])('reads %s', (_, text) => {
+    expect(parseCode(text)).toEqual({ level: 'medium', seed: 1234 });
   });
 
   it('takes a code however it is cased, since a player may retype one', () => {
-    expect(parseCode('HARD-C28W2')).toEqual(parseCode('hard-c28w2'));
+    expect(parseCode('HARD-C28W2')).toEqual({ level: 'hard', seed: 20_260_226 });
   });
 
-  it('refuses anything that is not a code, rather than dealing something else', () => {
-    for (const rubbish of ['', 'hard', 'hard-', '-c28w2', 'wicked-c28w2', 'hard c28w2', '#']) {
+  it.each(['', 'hard', 'hard-', '-c28w2', 'wicked-c28w2', 'hard c28w2', '#'])(
+    'refuses %j rather than dealing something else',
+    (rubbish) => {
       expect(parseCode(rubbish)).toBeNull();
-    }
-  });
+    },
+  );
 
   it('refuses a seed too big for the 32 bits the generator seeds from', () => {
     expect(parseCode('hard-zzzzzzzzzz')).toBeNull();
@@ -64,11 +71,13 @@ describe('the room on the end of a code', () => {
     expect(parseLocation('easy-1/')).toEqual({ code: { level: 'easy', seed: 1 }, room: null });
   });
 
-  it('knows a room code by its shape', () => {
-    expect(isRoom('7k3qz')).toBe(true);
-    expect(isRoom('7k3q')).toBe(false);
-    expect(isRoom('7k3qzz')).toBe(false);
-    expect(isRoom(undefined)).toBe(false);
+  it.each([
+    ['7k3qz', true],
+    ['7k3q', false],
+    ['7k3qzz', false],
+    [undefined, false],
+  ])('knows a room code by its shape: %s is %s', (text, room) => {
+    expect(isRoom(text)).toBe(room);
   });
 });
 

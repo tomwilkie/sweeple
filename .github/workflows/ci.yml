@@ -78,7 +78,8 @@ jobs:
       - run: npm ci
       # Brings a real Worker up under `wrangler dev`, with a --persist-to path of its own:
       # a Durable Object keeps its storage between runs, and a green relay suite proves
-      # nothing if it has been run twice against the same rooms.
+      # nothing if it has been run twice against the same rooms. The Worker it brings up is
+      # instrumented, and the thresholds in worker/vitest.config.ts fail this step (WF-5).
       - run: npm run test:worker
 
   deploy:

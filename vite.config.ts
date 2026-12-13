@@ -16,7 +16,9 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'lcov', 'json-summary'],
       reportsDirectory: 'coverage',
-      include: ['src/**', 'scripts/**'],
+      // Everything of the repository's own, the e2e helpers and the root config included, so a
+      // new file is measured until somebody decides otherwise and writes the reason here.
+      include: ['src/**', 'scripts/**', 'e2e/**', 'worker/**', '*.{ts,js}'],
       // Nothing here has a body to run, or has one that only runs against a real DOM,
       // socket or clipboard. See "Coverage" in docs/design/workflow.md for why the
       // controller modules are named one at a time rather than swept up by a wildcard.
@@ -27,6 +29,20 @@ export default defineConfig({
         'src/**/*.test.{ts,tsx}',
         'src/**/testBoards.ts',
         'scripts/**/*.test.{ts,mjs}',
+        'e2e/**/*.test.ts',
+        // The browser specs and the page object they drive the game through are test code that
+        // only Playwright runs, and Vitest's instrumentation cannot see a Playwright run.
+        'e2e/**/*.spec.ts',
+        'e2e/board.ts',
+        // The relay is measured by a run of its own, against a real Worker under `wrangler dev`,
+        // with thresholds of its own in `worker/vitest.config.ts`: no unit test imports it, so
+        // here it would read 0% for code the relay suite runs every CI run. The rest of
+        // `worker/` is that suite, its setup and its config.
+        'worker/**',
+        // Configuration that the tools read: settings, not logic of the game's own.
+        'vite.config.ts',
+        'playwright.config.ts',
+        'eslint.config.js',
         // A runner that spawns `wrangler dev` and a test process: there is nothing in it a
         // unit test could exercise that running it would not.
         'scripts/testWorker.mjs',

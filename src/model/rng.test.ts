@@ -16,12 +16,12 @@ describe('mulberry32', () => {
   });
 
   it('stays inside [0, 1)', () => {
-    const rng = mulberry32(7);
-    for (let draw = 0; draw < 2000; draw += 1) {
-      const value = rng();
-      expect(value).toBeGreaterThanOrEqual(0);
-      expect(value).toBeLessThan(1);
-    }
+    // A property over a long run of draws rather than one case: the bound is what every
+    // caller multiplies by.
+    const draws = Array.from({ length: 2000 }, mulberry32(7));
+
+    expect(Math.min(...draws)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...draws)).toBeLessThan(1);
   });
 
   it('treats a seed the same however it is signed, since it is one 32-bit word', () => {
@@ -32,16 +32,9 @@ describe('mulberry32', () => {
 describe('below', () => {
   it('stays inside the bound and reaches both ends of it', () => {
     const rng = mulberry32(3);
-    const seen = new Set<number>();
+    const draws = Array.from({ length: 500 }, () => below(4, rng));
 
-    for (let draw = 0; draw < 500; draw += 1) {
-      const value = below(4, rng);
-      expect(value).toBeGreaterThanOrEqual(0);
-      expect(value).toBeLessThan(4);
-      seen.add(value);
-    }
-
-    expect([...seen].sort()).toEqual([0, 1, 2, 3]);
+    expect([...new Set(draws)].sort()).toEqual([0, 1, 2, 3]);
   });
 });
 

@@ -34,14 +34,9 @@ describe('the Share menu', () => {
     expect(inMatch?.name).toBe(LABELS.invite);
   });
 
-  it('drops the link once the board is over, on your own and in a match (UX-23)', () => {
+  it('drops the link once the board is over, and offers a rematch first (UX-17, UX-23)', () => {
     expect(ids({ finished: true })).toStrictEqual(['rematch', 'start-match']);
     expect(ids({ finished: true, inMatch: true })).toStrictEqual(['rematch', 'leave']);
-  });
-
-  it('offers a rematch only after the board is over, and first (UX-17)', () => {
-    expect(ids({})).not.toContain('rematch');
-    expect(ids({ finished: true })[0]).toBe('rematch');
   });
 
   it('offers nothing to share or rematch before a board is dealt', () => {
@@ -49,16 +44,23 @@ describe('the Share menu', () => {
     expect(ids({ level: null, finished: true })).toStrictEqual([]);
   });
 
-  it('rematches and starts a match at the level on screen', () => {
+  it('rematches at the level on screen', () => {
     const rematch = vi.fn();
+
+    shareItemsFor(menu({ finished: true, level: 'hard', onRematch: rematch }))
+      .find((item) => item.id === 'rematch')
+      ?.onSelect();
+
+    expect(rematch).toHaveBeenCalledWith('hard');
+  });
+
+  it('starts a match at the level on screen', () => {
     const start = vi.fn();
 
-    const items = shareItemsFor(menu({ finished: true, level: 'hard', onRematch: rematch }));
-    items.find((item) => item.id === 'rematch')?.onSelect();
-    expect(rematch).toHaveBeenCalledWith('hard');
+    shareItemsFor(menu({ level: 'expert', onStartMatch: start }))
+      .find((item) => item.id === 'start-match')
+      ?.onSelect();
 
-    const fresh = shareItemsFor(menu({ level: 'expert', onStartMatch: start }));
-    fresh.find((item) => item.id === 'start-match')?.onSelect();
     expect(start).toHaveBeenCalledWith('expert');
   });
 });

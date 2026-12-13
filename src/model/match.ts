@@ -8,7 +8,7 @@
  */
 import { isCleared } from './verdict.ts';
 import { LIVES, type Event, type Seat } from './wire.ts';
-import { MAX_LIVES, type Owner, type Puzzle, type TheirMark } from './types.ts';
+import type { Owner, Puzzle, TheirMark } from './types.ts';
 
 /** What the log comes to, read against this client's own board. */
 export interface MatchReading {
@@ -109,11 +109,6 @@ export function foldMatch(puzzle: Puzzle, events: readonly Event[], mine: Seat):
     cleared: isCleared(puzzle, owners),
     out,
   };
-}
-
-/** The relay's own count of lives and the game's are the same number, and this says so. */
-export function livesAgree(): boolean {
-  return LIVES === MAX_LIVES;
 }
 
 /** Whether the match has ended, from the fold alone. */

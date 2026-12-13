@@ -248,8 +248,8 @@ Given a difficulty and a seed, every draw from the seeded `Rng` and nothing else
 its best candidate after its attempts run out and flags it under the board; a code here promises
 its level, so `generate` returns null instead and `useGame.newGrid` mints another seed. That is
 Squiggle GB's shape, and it is what lets the difficulty table mean what it says (PLAY-2). A test
-asserts that the same seed rebuilds the same board and that a rejected seed is rejected on every
-machine.
+asserts that the same seed rebuilds the same board and that a seed no candidate passes for yields
+none.
 
 Invariants a dealt board guarantees, all asserted by the tests: the solver settles every square
 using the level's techniques and nothing harder, and the squares it settles agree with the

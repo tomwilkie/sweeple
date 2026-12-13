@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  BOARDS_KEPT,
   loadGame,
   readLevel,
   restore,
@@ -53,6 +52,11 @@ beforeEach(() => {
   store = memoryStore();
 });
 
+/** Saves a fresh board under each code, oldest first. */
+function saveFresh(...codes: string[]): void {
+  codes.forEach((code) => saveGame(code, snapshotOf(newGame(puzzle), 0), store));
+}
+
 describe('a saved board', () => {
   it('comes back with its marks, its lives and its clock', () => {
     const played = [
@@ -85,24 +89,48 @@ describe('a saved board', () => {
     expect(loadGame('expert-99', store)).toBeNull();
   });
 
-  it('keeps the most recent boards and drops the stalest', () => {
-    for (let index = 0; index < BOARDS_KEPT + 5; index += 1) {
-      saveGame(`easy-${index}`, snapshotOf(newGame(puzzle), 0), store);
-    }
+  it('keeps the twelve most recent boards and drops the stalest', () => {
+    saveFresh(
+      'easy-0',
+      'easy-1',
+      'easy-2',
+      'easy-3',
+      'easy-4',
+      'easy-5',
+      'easy-6',
+      'easy-7',
+      'easy-8',
+      'easy-9',
+      'easy-10',
+      'easy-11',
+      'easy-12',
+    );
 
     expect(loadGame('easy-0', store)).toBeNull();
-    expect(loadGame(`easy-${BOARDS_KEPT + 4}`, store)).not.toBeNull();
+    expect(loadGame('easy-1', store)).not.toBeNull();
+    expect(loadGame('easy-12', store)).not.toBeNull();
   });
 
   it('counts a board saved again as the newest, rather than leaving it to fall off', () => {
-    saveGame('easy-keep', snapshotOf(newGame(puzzle), 0), store);
-    for (let index = 0; index < BOARDS_KEPT - 1; index += 1) {
-      saveGame(`easy-${index}`, snapshotOf(newGame(puzzle), 0), store);
-    }
-    saveGame('easy-keep', snapshotOf(newGame(puzzle), 0), store);
-    saveGame('easy-one-more', snapshotOf(newGame(puzzle), 0), store);
+    saveFresh(
+      'easy-keep',
+      'easy-0',
+      'easy-1',
+      'easy-2',
+      'easy-3',
+      'easy-4',
+      'easy-5',
+      'easy-6',
+      'easy-7',
+      'easy-8',
+      'easy-9',
+      'easy-10',
+      'easy-keep',
+      'easy-one-more',
+    );
 
     expect(loadGame('easy-keep', store)).not.toBeNull();
+    expect(loadGame('easy-0', store)).toBeNull();
   });
 
   it('holds a clock that has not started at zero', () => {

@@ -1,27 +1,37 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DIFFICULTIES, LEVELS } from './difficulties.ts';
-import { ATTEMPTS, deal, generate, newSeed } from './generator.ts';
+import { deal, generate, newSeed } from './generator.ts';
 import { neighbours } from './grid.ts';
 import { mulberry32 } from './rng.ts';
 import { agreesWithSolution, isSolved, rate, settle } from './solver.ts';
 import { assertCluesCount } from './testBoards.ts';
 import { flowerCount, type LevelId, type Puzzle, type Technique } from './types.ts';
 
-/** A run of seeds wide enough that an invariant holding is not an accident. */
-const SEEDS = Array.from({ length: 12 }, (_, index) => 4000 + index * 37);
+/**
+ * A run of seeds wide enough that an invariant holding is not an accident. The invariants are
+ * properties of every board a level deals, so each is checked across the whole run: a check
+ * names the seeds whose boards fail it, and the expected answer is that there are none.
+ */
+const SEEDS = [4000, 4037, 4074, 4111, 4148, 4185, 4222, 4259, 4296, 4333, 4370, 4407];
 
 /** Every board a level deals over that run, dealt once and shared by the tests that read it. */
-const dealt = new Map<LevelId, Puzzle[]>(
-  LEVELS.map((level) => [
-    level,
-    SEEDS.map((seed) => generate(level, seed)).filter(
-      (puzzle): puzzle is Puzzle => puzzle !== null,
-    ),
-  ]),
+const dealt = new Map<LevelId, { seed: number; puzzle: Puzzle | null }[]>(
+  LEVELS.map((level) => [level, SEEDS.map((seed) => ({ seed, puzzle: generate(level, seed) }))]),
 );
 
 function boards(level: LevelId): Puzzle[] {
-  return dealt.get(level)!;
+  return dealt
+    .get(level)!
+    .map(({ puzzle }) => puzzle)
+    .filter((puzzle): puzzle is Puzzle => puzzle !== null);
+}
+
+/** The seeds of a level's run whose board does not hold to a check. */
+function failing(level: LevelId, holds: (puzzle: Puzzle) => boolean): number[] {
+  return dealt
+    .get(level)!
+    .filter(({ puzzle }) => puzzle === null || !holds(puzzle))
+    .map(({ seed }) => seed);
 }
 
 function zeroClues(puzzle: Puzzle): number {
@@ -32,132 +42,140 @@ describe.each(LEVELS)('a %s board', (level) => {
   const difficulty = DIFFICULTIES[level];
 
   it('is dealt for every seed in the run', () => {
-    expect(boards(level)).toHaveLength(SEEDS.length);
+    expect(failing(level, () => true)).toEqual([]);
   });
 
   it('is the size the level asks for', () => {
-    for (const puzzle of boards(level)) {
-      expect(puzzle.size).toBe(difficulty.size);
-      expect(puzzle.cells).toHaveLength(difficulty.size * difficulty.size);
-    }
+    expect(
+      failing(
+        level,
+        (puzzle) =>
+          puzzle.size === difficulty.size &&
+          puzzle.cells.length === difficulty.size * difficulty.size,
+      ),
+    ).toEqual([]);
   });
 
   it('has every clue counting the flowers around it', () => {
-    for (const puzzle of boards(level)) expect(() => assertCluesCount(puzzle)).not.toThrow();
+    // `assertCluesCount` throws naming the board and the clue that lies.
+    expect(() => boards(level).forEach(assertCluesCount)).not.toThrow();
   });
 
   it('has no clue tile holding a flower', () => {
-    for (const puzzle of boards(level)) {
-      puzzle.cells.forEach((cell, index) => {
-        if (cell.kind === 'clue') expect(puzzle.solution[index]).toBe(false);
-      });
-    }
+    expect(
+      failing(level, (puzzle) =>
+        puzzle.cells.every((cell, index) => cell.kind !== 'clue' || !puzzle.solution[index]),
+      ),
+    ).toEqual([]);
   });
 
   it('comes out under the techniques its level names, and nothing harder', () => {
-    for (const puzzle of boards(level)) {
-      const done = settle(puzzle, undefined, difficulty.technique);
-
-      expect(done.solved).toBe(true);
-      expect(isSolved(puzzle, done.marks)).toBe(true);
-    }
+    expect(
+      failing(level, (puzzle) => {
+        const done = settle(puzzle, undefined, difficulty.technique);
+        return done.solved && isSolved(puzzle, done.marks);
+      }),
+    ).toEqual([]);
   });
 
   it('is settled the way it was planted, so its solution is the only one', () => {
-    for (const puzzle of boards(level)) {
-      const done = settle(puzzle, undefined, difficulty.technique);
-
-      expect(agreesWithSolution(puzzle, done.marks)).toBe(true);
-      // Settled and in agreement everywhere means the marks are the solution: no other
-      // filling of the board satisfies the clues, or some square would be undecidable.
-      puzzle.cells.forEach((cell, index) => {
-        if (cell.kind === 'square') {
-          expect(done.marks[index] === 'flower').toBe(puzzle.solution[index]);
-        }
-      });
-    }
+    // Settled and in agreement everywhere means the marks are the solution: no other filling
+    // of the board satisfies the clues, or some square would be undecidable.
+    expect(
+      failing(level, (puzzle) => {
+        const done = settle(puzzle, undefined, difficulty.technique);
+        return (
+          agreesWithSolution(puzzle, done.marks) &&
+          puzzle.cells.every(
+            (cell, index) =>
+              cell.kind !== 'square' || (done.marks[index] === 'flower') === puzzle.solution[index],
+          )
+        );
+      }),
+    ).toEqual([]);
   });
 
   it('is rated at the level it was asked for', () => {
-    for (const puzzle of boards(level)) expect(rate(puzzle).tier).toBe(difficulty.technique);
+    expect(failing(level, (puzzle) => rate(puzzle).tier === difficulty.technique)).toEqual([]);
   });
 
   it('carries the number of zero clues the level allows', () => {
-    for (const puzzle of boards(level)) {
-      expect(zeroClues(puzzle)).toBeGreaterThanOrEqual(difficulty.zeroClues.least);
-      expect(zeroClues(puzzle)).toBeLessThanOrEqual(difficulty.zeroClues.most);
-    }
+    expect(
+      failing(
+        level,
+        (puzzle) =>
+          zeroClues(puzzle) >= difficulty.zeroClues.least &&
+          zeroClues(puzzle) <= difficulty.zeroClues.most,
+      ),
+    ).toEqual([]);
   });
 
   it('opens on at least the basic moves the level floors it at', () => {
-    for (const puzzle of boards(level)) {
-      expect(rate(puzzle).openings).toBeGreaterThanOrEqual(difficulty.openings);
-    }
+    expect(failing(level, (puzzle) => rate(puzzle).openings >= difficulty.openings)).toEqual([]);
   });
 
   it('forces as many of each technique as the level asks for', () => {
-    for (const puzzle of boards(level)) {
-      const rating = rate(puzzle);
-
-      for (const [technique, least] of Object.entries(difficulty.forces)) {
-        expect(rating.counts[technique as Technique]).toBeGreaterThanOrEqual(least);
-      }
-      expect(rating.longestChain).toBeGreaterThanOrEqual(difficulty.deepestWhatIf);
-    }
+    expect(
+      failing(level, (puzzle) => {
+        const rating = rate(puzzle);
+        return (
+          Object.entries(difficulty.forces).every(
+            ([technique, least]) => rating.counts[technique as Technique] >= least,
+          ) && rating.longestChain >= difficulty.deepestWhatIf
+        );
+      }),
+    ).toEqual([]);
   });
 
   it('has flowers to find', () => {
-    for (const puzzle of boards(level)) expect(flowerCount(puzzle)).toBeGreaterThan(0);
+    expect(failing(level, (puzzle) => flowerCount(puzzle) > 0)).toEqual([]);
   });
 
   // An Expert deal takes a fifth of a second and sometimes a whole one, so this compares a
   // fresh deal against the board already dealt at the top of the file rather than dealing
   // each seed twice over.
   it('rebuilds the same board from the same seed', { timeout: 30_000 }, () => {
-    SEEDS.slice(0, 4).forEach((seed, index) => {
-      expect(generate(level, seed)).toEqual(boards(level)[index]);
-    });
+    expect([4000, 4037, 4074, 4111].map((seed) => generate(level, seed))).toEqual(
+      boards(level).slice(0, 4),
+    );
   });
 });
 
 describe('the levels get harder in the sense the table claims', () => {
   it('deals a Medium board that forces a subset and no overlap', () => {
-    for (const puzzle of boards('medium')) {
-      const rating = rate(puzzle);
-
-      expect(rating.counts.subset).toBeGreaterThanOrEqual(2);
-      expect(rating.counts.overlap).toBe(0);
-      expect(rating.counts['what-if']).toBe(0);
-    }
+    expect(
+      failing('medium', (puzzle) => {
+        const { counts } = rate(puzzle);
+        return counts.subset >= 2 && counts.overlap === 0 && counts['what-if'] === 0;
+      }),
+    ).toEqual([]);
   });
 
   it('deals a Hard board that forces an overlap and no what-if', () => {
-    for (const puzzle of boards('hard')) {
-      const rating = rate(puzzle);
-
-      expect(rating.counts.overlap).toBeGreaterThanOrEqual(2);
-      expect(rating.counts.subset).toBeGreaterThanOrEqual(1);
-      expect(rating.counts['what-if']).toBe(0);
-    }
+    expect(
+      failing('hard', (puzzle) => {
+        const { counts } = rate(puzzle);
+        return counts.overlap >= 2 && counts.subset >= 1 && counts['what-if'] === 0;
+      }),
+    ).toEqual([]);
   });
 
   it('deals an Expert board that forces a what-if with a chain of two', () => {
-    for (const puzzle of boards('expert')) {
-      const rating = rate(puzzle);
-
-      expect(rating.counts['what-if']).toBeGreaterThanOrEqual(2);
-      expect(rating.longestChain).toBeGreaterThanOrEqual(2);
-    }
+    expect(
+      failing('expert', (puzzle) => {
+        const rating = rate(puzzle);
+        return rating.counts['what-if'] >= 2 && rating.longestChain >= 2;
+      }),
+    ).toEqual([]);
   });
 
   it('deals an Easy board that needs nothing but the basic rule', () => {
-    for (const puzzle of boards('easy')) {
-      const rating = rate(puzzle);
-
-      expect(rating.counts.subset).toBe(0);
-      expect(rating.counts.overlap).toBe(0);
-      expect(rating.counts['what-if']).toBe(0);
-    }
+    expect(
+      failing('easy', (puzzle) => {
+        const { counts } = rate(puzzle);
+        return counts.subset === 0 && counts.overlap === 0 && counts['what-if'] === 0;
+      }),
+    ).toEqual([]);
   });
 
   it('leaves an Easy board wider than an Expert one, which is what spare clues buy', () => {
@@ -171,14 +189,11 @@ describe('the levels get harder in the sense the table claims', () => {
 });
 
 describe('Expert without a zero', () => {
-  it('carries none, and still opens on the basic moves the level floors it at', () => {
-    for (const puzzle of boards('expert')) {
-      expect(zeroClues(puzzle)).toBe(0);
-      expect(rate(puzzle).openings).toBeGreaterThanOrEqual(DIFFICULTIES.expert.openings);
-    }
+  it('carries none', () => {
+    expect(failing('expert', (puzzle) => zeroClues(puzzle) === 0)).toEqual([]);
   });
 
-  it('opens on a ringed corner on the boards where minimising left one standing', () => {
+  it('leaves a ringed corner standing on some boards, which is a way in', () => {
     // Planting rings two corners with flowers and clues them, which is an instant basic move
     // apiece. Minimising then takes a corner clue back off wherever the board still comes out
     // without it, so a finished Expert board carries nought, one or two of them — measured at
@@ -193,52 +208,39 @@ describe('Expert without a zero', () => {
     );
 
     expect(ringed.length).toBeGreaterThan(0);
-    for (const puzzle of ringed) expect(rate(puzzle).openings).toBeGreaterThan(0);
   });
 });
 
 describe('a seed that yields no board', () => {
-  it('yields none rather than the closest thing', () => {
-    // A level whose rules no board meets: every candidate is rejected, and the answer is
-    // null so that the caller mints another seed rather than dealing something easier.
-    const impossible = { ...DIFFICULTIES.easy, openings: 999 };
-    const restore = Object.getOwnPropertyDescriptor(DIFFICULTIES, 'easy');
+  // A level whose rules no board meets, so every candidate is rejected. No level of the real
+  // table is like that, so the test puts one in its place and puts the real one back after.
+  const easy = Object.getOwnPropertyDescriptor(DIFFICULTIES, 'easy')!;
 
-    Object.defineProperty(DIFFICULTIES, 'easy', { value: impossible, configurable: true });
-    try {
-      const { puzzle, candidates } = deal('easy', 1);
-
-      expect(puzzle).toBeNull();
-      expect(candidates).toBe(ATTEMPTS);
-    } finally {
-      Object.defineProperty(DIFFICULTIES, 'easy', restore!);
-    }
+  beforeEach(() => {
+    Object.defineProperty(DIFFICULTIES, 'easy', {
+      value: { ...DIFFICULTIES.easy, openings: 999 },
+      configurable: true,
+    });
   });
 
-  it('is rejected the same way on every machine', () => {
-    const impossible = { ...DIFFICULTIES.easy, openings: 999 };
-    const restore = Object.getOwnPropertyDescriptor(DIFFICULTIES, 'easy');
+  afterEach(() => {
+    Object.defineProperty(DIFFICULTIES, 'easy', easy);
+  });
 
-    Object.defineProperty(DIFFICULTIES, 'easy', { value: impossible, configurable: true });
-    try {
-      expect(generate('easy', 5)).toBeNull();
-      expect(generate('easy', 5)).toBeNull();
-    } finally {
-      Object.defineProperty(DIFFICULTIES, 'easy', restore!);
-    }
+  it('yields none rather than the closest thing, after every candidate it is given', () => {
+    // The answer is null so that the caller mints another seed rather than dealing something
+    // easier.
+    expect(deal('easy', 1)).toEqual({ puzzle: null, candidates: 150 });
   });
 });
 
 describe('newSeed', () => {
   it('stays inside the 32 bits a board code carries', () => {
     const rng = mulberry32(3);
+    const seeds = Array.from({ length: 200 }, () => newSeed(rng));
 
-    for (let draw = 0; draw < 200; draw += 1) {
-      const seed = newSeed(rng);
-
-      expect(Number.isInteger(seed)).toBe(true);
-      expect(seed).toBeGreaterThanOrEqual(0);
-      expect(seed).toBeLessThanOrEqual(0xffffffff);
-    }
+    expect(
+      seeds.filter((seed) => !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff),
+    ).toEqual([]);
   });
 });

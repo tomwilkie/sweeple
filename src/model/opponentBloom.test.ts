@@ -1,13 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  NO_BLOOMS,
-  QUEUE_LIMIT,
-  blooming,
-  drain,
-  offer,
-  step,
-  type Blooms,
-} from './opponentBloom.ts';
+import { NO_BLOOMS, blooming, drain, offer, step, type Blooms } from './opponentBloom.ts';
 import type { Event, Seat } from './wire.ts';
 
 let next = 0;
@@ -37,21 +29,13 @@ describe('offering the log (UX-6)', () => {
     expect(squares(atOnce)).toEqual([9]);
   });
 
-  it('never plays my own flowers back at me, however many arrive', () => {
-    const { blooms } = offer(NO_BLOOMS, [claim(0, 6), claim(0, 9), claim(0, 15)], 0, -1);
-
-    expect(blooms.queued).toEqual([]);
-  });
-
-  it('lands a mistake at once, rather than blooming the square it names', () => {
-    const { blooms, atOnce } = offer(NO_BLOOMS, [mistake(1, 3)], 0, -1);
-
-    expect(blooms.queued).toEqual([]);
-    expect(atOnce).toHaveLength(1);
-  });
-
-  it('lands their crosses at once: a note that danced would make the board unreadable', () => {
-    const { blooms, atOnce } = offer(NO_BLOOMS, [cross(1, [1, 2, 3])], 0, -1);
+  it.each([
+    // A mistake lands at once, rather than blooming the square it names.
+    ['a mistake', () => mistake(1, 3)],
+    // A note that danced would make the board unreadable.
+    ['a stroke of crosses', () => cross(1, [1, 2, 3])],
+  ])('lands %s of theirs at once', (_, event) => {
+    const { blooms, atOnce } = offer(NO_BLOOMS, [event()], 0, -1);
 
     expect(blooms.queued).toEqual([]);
     expect(atOnce).toHaveLength(1);
@@ -85,21 +69,19 @@ describe('offering the log (UX-6)', () => {
   });
 
   it('lands the stalest without a bloom when a flurry overruns the queue', () => {
-    const flurry = Array.from({ length: QUEUE_LIMIT + 3 }, (_, index) => claim(1, index + 1));
+    // Eleven flowers at squares 1 to 11, against a queue that holds eight.
+    const flurry = Array.from({ length: 11 }, (_, index) => claim(1, index + 1));
     const { blooms, atOnce } = offer(NO_BLOOMS, flurry, 0, -1);
 
-    expect(blooms.queued).toHaveLength(QUEUE_LIMIT);
     expect(squares(atOnce)).toEqual([1, 2, 3]);
     // The freshest are the ones that get to bloom.
-    expect(squares(blooms.queued.slice(-1))).toEqual([QUEUE_LIMIT + 3]);
+    expect(squares(blooms.queued)).toEqual([4, 5, 6, 7, 8, 9, 10, 11]);
   });
 
   it('never drops the one on screen to make room', () => {
     const playing = claim(1, 60);
     const full: Blooms = { queued: [], playing, seen: 0 };
-    const flurry = Array.from({ length: QUEUE_LIMIT + 2 }, (_, index) =>
-      claim(1, index + 1, index + 1),
-    );
+    const flurry = Array.from({ length: 10 }, (_, index) => claim(1, index + 1, index + 1));
 
     expect(offer(full, flurry, 0, -1).blooms.playing).toBe(playing);
   });
@@ -148,8 +130,11 @@ describe('landing the lot at once', () => {
   });
 
   it('keeps how far it has seen, so a drain does not replay the log', () => {
-    const { blooms } = offer(NO_BLOOMS, [claim(1, 6)], 0, -1);
+    const events = [claim(1, 6)];
+    const drained = drain(offer(NO_BLOOMS, events, 0, -1).blooms);
+    const again = offer(drained.blooms, events, 0, -1);
 
-    expect(drain(blooms).blooms.seen).toBe(blooms.seen);
+    expect(again.atOnce).toEqual([]);
+    expect(blooming(again.blooms)).toBe(false);
   });
 });

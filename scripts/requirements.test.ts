@@ -79,6 +79,19 @@ const defined = new Set(
   PREFIXES.flatMap((p) => tables[p].map(({ prefix, number }) => `${prefix}-${number}`)),
 );
 
+/** Every citation of a tag no table defines, as `path: TAG`, across the documents and the code. */
+function danglingCitations(): string[] {
+  return filesUnder(ROOT)
+    .map((path) => relative(ROOT, path).split(sep).join('/'))
+    .filter((where) => where !== NOT_EVIDENCE)
+    .flatMap((where) =>
+      [...readFileSync(join(ROOT, where), 'utf8').matchAll(CITATION)]
+        .map(([tag]) => tag)
+        .filter((tag) => !defined.has(tag))
+        .map((tag) => `${where}: ${tag}`),
+    );
+}
+
 describe('the requirement registry', () => {
   it.each(PREFIXES)('%s has requirements of its own', (prefix) => {
     expect(tables[prefix].length).toBeGreaterThan(0);
@@ -94,24 +107,7 @@ describe('the requirement registry', () => {
     expect(numbers).toEqual(numbers.map((_, index) => index + 1));
   });
 
-  it.each(PREFIXES)('%s numbers no requirement twice', (prefix) => {
-    const numbers = tables[prefix].map((row) => row.number);
-    expect(new Set(numbers).size).toBe(numbers.length);
-  });
-
   it('is cited only by tags some table defines, in the documents and in the code', () => {
-    const dangling: string[] = [];
-
-    for (const path of filesUnder(ROOT)) {
-      const where = relative(ROOT, path).split(sep).join('/');
-      if (where === NOT_EVIDENCE) continue;
-
-      const contents = readFileSync(path, 'utf8');
-      for (const [tag] of contents.matchAll(CITATION)) {
-        if (!defined.has(tag)) dangling.push(`${where}: ${tag}`);
-      }
-    }
-
-    expect(dangling).toEqual([]);
+    expect(danglingCitations()).toEqual([]);
   });
 });

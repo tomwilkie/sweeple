@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hintSettled, hintView } from './hint.ts';
-import { deduce, emptyMarks, settle, type Deduction } from './solver.ts';
+import { deduce, emptyMarks, settle } from './solver.ts';
 import { scenario } from './testBoards.ts';
 import type { Hint, Mark, Puzzle, Technique } from './types.ts';
 
@@ -167,17 +167,15 @@ describe('a hint on a what-if deduction', () => {
     const view = hintView(puzzle, hint);
 
     expect(view.clues).toEqual([]);
-    expect(view.pivot).toBe((hint.deduction as Deduction & { pivot: number }).pivot);
-    expect(view.text).toMatch(
-      /^Suppose a (flower|cross) on the highlighted square, and follow the clues on from there\.$/,
+    expect(view.pivot).toBe(1);
+    expect(view.text).toBe(
+      'Suppose a flower on the highlighted square, and follow the clues on from there.',
     );
   });
 
   it('says what breaks, how many steps on, and what that leaves', () => {
-    const view = hintView(puzzle, at(hint, 2));
-
-    expect(view.text).toMatch(
-      /^Suppose a (flower|cross) here and the \d+ (ends up with more flowers than it asks for|runs out of squares to put its flowers in) (at once|\w+ steps? on), so this square (is empty|holds a flower)\.$/,
+    expect(hintView(puzzle, at(hint, 2)).text).toBe(
+      'Suppose a flower here and the 1 runs out of squares to put its flowers in two steps on, so this square is empty.',
     );
   });
 });

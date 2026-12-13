@@ -8,11 +8,13 @@ describe('the grid', () => {
     expect(indexOf(3, 1, 4)).toBe(13);
   });
 
-  it('knows what falls off the edge', () => {
-    expect(onBoard(0, 0, 4)).toBe(true);
-    expect(onBoard(3, 3, 4)).toBe(true);
-    expect(onBoard(-1, 0, 4)).toBe(false);
-    expect(onBoard(0, 4, 4)).toBe(false);
+  it.each([
+    [0, 0, true],
+    [3, 3, true],
+    [-1, 0, false],
+    [0, 4, false],
+  ])('knows whether row %i, column %i is on a 4×4: %s', (row, column, on) => {
+    expect(onBoard(row, column, 4)).toBe(on);
   });
 });
 
@@ -33,10 +35,11 @@ describe('neighbours', () => {
 
   it('is symmetric: if a sees b then b sees a', () => {
     const all = neighbours(6);
+    const oneWay = all.flatMap((around, index) =>
+      around.filter((other) => !all[other]!.includes(index)).map((other) => [index, other]),
+    );
 
-    all.forEach((around, index) => {
-      for (const other of around) expect(all[other]).toContain(index);
-    });
+    expect(oneWay).toEqual([]);
   });
 
   it('hands back the same array for a size it has already worked out', () => {

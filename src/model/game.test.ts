@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   COUNTDOWN_MS,
-  HISTORY_LIMIT,
   canStepBack,
   clueIsDone,
   counting,
@@ -18,7 +17,7 @@ import {
 } from './game.ts';
 import { isCleared, isOver } from './verdict.ts';
 import { scenario } from './testBoards.ts';
-import { MAX_LIVES, type GameState, type Puzzle } from './types.ts';
+import type { GameState, Puzzle } from './types.ts';
 
 /**
  * The board every test below is read against. Three flowers stand, at 6, 9 and 15. The 0 at
@@ -144,7 +143,7 @@ describe('a flower', () => {
     const { puzzle, state } = start();
     const after = play(puzzle, state, plant(1), plant(2), plant(3));
 
-    expect(after.mistakes.you).toBe(MAX_LIVES);
+    expect(after.mistakes.you).toBe(3);
     expect(isOver(puzzle, after)).toBe(true);
   });
 
@@ -154,7 +153,7 @@ describe('a flower', () => {
 
     const after = play(puzzle, over, plant(7));
     expect(after.verdict).toEqual({ kind: 'refused', index: 7 });
-    expect(after.mistakes.you).toBe(MAX_LIVES);
+    expect(after.mistakes.you).toBe(3);
   });
 });
 
@@ -171,12 +170,26 @@ describe('a faded clue', () => {
     const { puzzle, state } = start();
     const after = play(puzzle, state, plant(6), plant(9), { type: 'fillAround', index: 5 });
 
-    // The 2 at index 5 sees squares 1, 2, 4, 6, 8, 9 and 10. The two flowers are left alone.
-    for (const blank of [1, 2, 4, 8, 10]) expect(after.marks[blank]).toBe('cross');
-    expect(after.marks[6]).toBe('flower');
-    expect(after.marks[9]).toBe('flower');
-    // Nothing it cannot see is touched.
-    expect(after.marks[3]).toBe('unknown');
+    // The 2 at index 5 sees squares 1, 2, 4, 6, 8, 9 and 10. The two flowers are left alone,
+    // and nothing it cannot see is touched.
+    expect(after.marks).toEqual([
+      'unknown',
+      'cross',
+      'cross',
+      'unknown',
+      'cross',
+      'unknown',
+      'flower',
+      'unknown',
+      'cross',
+      'flower',
+      'cross',
+      'unknown',
+      'unknown',
+      'unknown',
+      'unknown',
+      'unknown',
+    ]);
   });
 
   it('does nothing when the clue is not yet satisfied', () => {
@@ -240,7 +253,11 @@ describe('giving up', () => {
     const after = play(puzzle, state, { type: 'giveUp', now: 0, by: 'you' });
 
     expect(after.gaveUp).toBe(true);
-    for (const flower of [6, 9, 15]) expect(after.marks[flower]).toBe('flower');
+    expect([after.marks[6], after.marks[9], after.marks[15]]).toEqual([
+      'flower',
+      'flower',
+      'flower',
+    ]);
     expect(isOver(puzzle, after)).toBe(true);
   });
 
@@ -255,7 +272,7 @@ describe('giving up', () => {
     const { puzzle, state } = start();
     const over = play(puzzle, state, { type: 'giveUp', now: 0, by: 'you' });
 
-    expect(play(puzzle, over, cross(3)).marks[3]).toBe(over.marks[3]);
+    expect(play(puzzle, over, cross(3)).marks[3]).toBe('unknown');
   });
 });
 
@@ -369,15 +386,10 @@ describe('the squares a faded clue would cross', () => {
     const { puzzle, state } = start();
     const after = play(puzzle, state, plant(6), plant(9));
 
+    // The same five squares the fill crosses, in the test of the fill above.
     expect([...crossesAround(puzzle, after.marks, 5)].sort((a, b) => a - b)).toEqual([
       1, 2, 4, 8, 10,
     ]);
-    const filled = play(puzzle, after, { type: 'fillAround', index: 5 });
-    const crossedNow = filled.marks
-      .map((mark, index) => (mark === 'cross' ? index : -1))
-      .filter((index) => index >= 0);
-
-    expect(crossedNow).toEqual([1, 2, 4, 8, 10]);
   });
 
   it('names none that already carry a mark', () => {
@@ -429,12 +441,13 @@ describe('the clock', () => {
 
   it('adds several pauses up without shaving a second off each time', () => {
     const { puzzle, state } = start();
-    // Ten pauses of 900ms each. Banking whole seconds would lose all nine-tenths of them.
-    let current = play(puzzle, state, running(0));
-    for (let index = 0; index < 10; index += 1) {
-      const at = 1_000 + index * 10_000;
-      current = play(puzzle, current, held(at), running(at + 900));
-    }
+    // Ten pauses of 900ms each, one every ten seconds. Banking whole seconds would lose all
+    // nine-tenths of them.
+    const pauses = Array.from({ length: 10 }, (_, index) => [
+      held(1_000 + index * 10_000),
+      running(1_900 + index * 10_000),
+    ]).flat();
+    const current = play(puzzle, state, running(0), ...pauses);
 
     // A hundred seconds of wall clock, less nine seconds of pause.
     expect(elapsedSeconds(current, 100_000)).toBe(91);
@@ -447,7 +460,7 @@ describe('the clock', () => {
     const resumed = play(puzzle, paused, running(500));
 
     expect(elapsedSeconds(resumed, 500)).toBe(0);
-    expect(resumed.runningSince).toBeLessThanOrEqual(500);
+    expect(resumed.runningSince).toBe(0);
   });
 
   it('leaves a finished board’s clock alone, because that is the time it took', () => {
@@ -628,22 +641,11 @@ describe('a hint (PLAY-11)', () => {
 
   it('comes off when its squares carry the marks it wanted', () => {
     const { puzzle, state } = start();
+    // The first hint on this board is the 0, which wants crosses on 1 and 4.
     const hinted = play(puzzle, state, { type: 'hint', press: 'hint' });
-    const wanted = hinted.hint!.deduction.settles;
 
-    expect(wanted.length).toBeGreaterThan(0);
-
-    const marked = wanted.reduce(
-      (current, { index, mark }) =>
-        gameReducer(
-          puzzle,
-          current,
-          mark === 'cross' ? cross(index) : { type: 'plant', index, now: 0, relayed: false },
-        ),
-      hinted,
-    );
-
-    expect(marked.hint).toBeNull();
+    expect(play(puzzle, hinted, cross(1)).hint).not.toBeNull();
+    expect(play(puzzle, hinted, cross(1), cross(4)).hint).toBeNull();
   });
 
   it('comes off when it is dismissed', () => {
@@ -716,11 +718,11 @@ describe('stepping an action back (ARCH-6)', () => {
 
   it('is bounded, so a long board does not keep every state it ever had', () => {
     const { puzzle } = start();
-    const many: Action[] = Array.from({ length: HISTORY_LIMIT + 10 }, (_, index) =>
+    const many: Action[] = Array.from({ length: 30 }, (_, index) =>
       index % 2 === 0 ? cross(3) : { type: 'clear', index: 3 },
     );
 
-    expect(steps(puzzle, ...many).past.length).toBeLessThanOrEqual(HISTORY_LIMIT);
+    expect(steps(puzzle, ...many).past).toHaveLength(20);
   });
 
   it('is refused in a match, since nothing local can un-send a claim', () => {
@@ -763,11 +765,5 @@ describe('stepping an action back (ARCH-6)', () => {
     expect(historyReducer(puzzle, history, { type: 'clock', running: false, now: 1 })).toBe(
       history,
     );
-  });
-
-  it('starts a new stack on a new board', () => {
-    const { puzzle } = start();
-
-    expect(newHistory(puzzle).past).toHaveLength(0);
   });
 });

@@ -5,7 +5,8 @@ on:
     branches: [main]
   pull_request:
 
-# Read-only unless a job asks for more: `check` for Codecov's OIDC token, `deploy` for its comment.
+# Read-only unless a job asks for more: the jobs that upload coverage, for Codecov's OIDC token,
+# and `deploy`, for its comment.
 permissions:
   contents: read
 
@@ -48,6 +49,7 @@ jobs:
         with:
           use_oidc: true
           files: coverage/lcov.info
+          flags: app
           fail_ci_if_error: false
       - run: npm run build
       # A Worker configuration that does not load is a red pull request rather than a red main.

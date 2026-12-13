@@ -29,6 +29,7 @@
     "e2e",
     "scripts",
     "worker/vitest.config.ts",
+    "worker/relayCoverage.ts",
     "worker/relay.test.ts"
   ]
 }

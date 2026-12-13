@@ -116,6 +116,7 @@ Run the checks CI runs, in this order:
 ```sh
 npm run lint && npm run format:check && npm run typecheck && npm test
 npm run build
+npm run test:worker  # the relay, with the Worker's coverage gate
 npm run test:e2e   # when behaviour changed
 ```
 

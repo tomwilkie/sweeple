@@ -195,6 +195,32 @@ on the board:
 | `src/model/**` | 98.25%     | 95.33%   | 100%      | 100%   |
 | Its threshold  | 98%        | 95%      | 100%      | 100%   |
 
+**The relay is measured by its own run, with its own thresholds.** `npm run test:worker`
+instruments `worker/index.ts` with Istanbul's counters before `wrangler dev` bundles it, and
+`worker/relayCoverage.ts` reads the counters back out of workerd through the inspector when the
+relay suite finishes. So the figure is what the relay suite really runs against a real Worker,
+not what a unit test could reach with a fake. It is Istanbul rather than V8, the one exception to
+`@vitest/coverage-v8`, because workerd keeps the inspector's Profiler domain for its own CPU
+profiler, and V8's coverage cannot be taken through it; the house rules allow Istanbul for code
+that runs where V8's coverage can't be read. The report goes to `coverage/worker/` — a table,
+`lcov` and `json-summary` — and the thresholds in `worker/vitest.config.ts` fail the `relay` job. They are separate from the unit thresholds because the Worker's figures are lower,
+and adding them to the overall figure would pull it under a floor that the rest of the code
+holds. Istanbul does not count a private method as a function, so the Worker's functions figure
+is over its public methods and callbacks; the statements and branches inside private methods
+are counted all the same.
+
+The `relay` job uploads `coverage/worker/lcov.info` to Codecov under the flag `worker`, and the
+unit report goes up under `app`, so that the two reports stay apart. As with the unit report, it
+signs in with the run's OIDC token, `id-token: write` is on that job alone, and an upload Codecov
+refuses does not fail the run: the thresholds are the gate.
+
+The relay's figures, from the relay suite, measured on 2026-12-13:
+
+|                   | Statements | Branches | Functions | Lines |
+| ----------------- | ---------- | -------- | --------- | ----- |
+| `worker/index.ts` | 93.83%     | 85.41%   | 90.9%     | 100%  |
+| Its threshold     | 93%        | 85%      | 90%       | 100%  |
+
 The gate was checked by raising one threshold above the measured figure and watching the run go
 red, because a gate nobody has seen fail is a gate nobody knows is wired. The statements
 threshold went from 95% to 96% when the relay landed, which is the ratchet doing its job: the
@@ -202,8 +228,16 @@ branches figure fell under its gate first, and the answer was four more tests of
 rather than a lower number. Three more went up when the other player's crosses and mistakes
 landed (PLAY-5), the model's branches and statements among them.
 
-**What is not measured, and why.** The type-only module, the test fixtures and the one line that
-mounts the app are excluded because there is nothing there to run. The whole of `src/view/**` is
+**What is not measured, and why.** The unit run looks at everything under `src/`, `scripts/`,
+`e2e/` and `worker/`, and the JavaScript and TypeScript files at the root, and leaves out only
+what `vite.config.ts` names, each with its reason. The type-only module, the test fixtures and
+the one line that mounts the app are excluded because there is nothing there to run. The
+browser specs and `e2e/board.ts`, the page object they drive the game through, are test code
+that only Playwright runs; `e2e/ports.ts` is measured, because it has a Vitest suite of its own.
+`worker/index.ts` is left to the relay's own run, described above, and the rest of `worker/` is
+that suite, its setup and its config. The root config files (`vite.config.ts`,
+`playwright.config.ts` and `eslint.config.js`) are settings that the tools read, not logic of
+the game's own. The whole of `src/view/**` is
 excluded, and so are the controller modules whose bodies only run against a real DOM, pointer,
 socket or clipboard: those are covered by the Playwright suite, which Vitest's instrumentation
 cannot see, so measuring them would report 0% for code that is exercised end to end every CI run.

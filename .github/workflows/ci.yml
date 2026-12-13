@@ -5,7 +5,8 @@ on:
     branches: [main]
   pull_request:
 
-# Read-only unless a job asks for more; only `deploy` does.
+# Read-only unless a job asks for more: the jobs that upload coverage, for Codecov's OIDC token,
+# and `deploy`, for its comment.
 permissions:
   contents: read
 
@@ -69,6 +70,10 @@ jobs:
   relay:
     name: Relay tests
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      # Codecov takes an OIDC token rather than a stored one.
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -81,6 +86,14 @@ jobs:
       # nothing if it has been run twice against the same rooms. The Worker it brings up is
       # instrumented, and the thresholds in worker/vitest.config.ts fail this step (WF-5).
       - run: npm run test:worker
+      # The Worker's report, under a flag of its own so that it stays apart from the unit report.
+      # The thresholds above are the gate, so an upload that fails does not fail the run.
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: coverage/worker/lcov.info
+          flags: worker
+          fail_ci_if_error: false
 
   deploy:
     name: Deploy

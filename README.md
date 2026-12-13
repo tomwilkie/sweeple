@@ -20,6 +20,7 @@ npm run dev        # development server
 npm run build      # production build into dist/
 npm test           # model unit tests
 npm run test:e2e   # plays the built app in Chromium
+npm run test:worker  # relay tests against a real Worker, with its coverage gate
 ```
 
 ## How it plays
@@ -146,6 +147,7 @@ Everything `package.json` offers:
 | `npm run preview`                 | serve the production build                                       |
 | `npm test`                        | model and controller unit tests, with the coverage gate (Vitest) |
 | `npm run test:e2e`                | end-to-end tests against a production build (Playwright)         |
+| `npm run test:worker`             | relay tests against a real Worker, with its own coverage gate    |
 | `npm run screenshot`              | retakes the screenshot in this file                              |
 | `npm run lint` / `npm run format` | ESLint (type-aware) and Prettier                                 |
 | `npm run typecheck`               | `tsc --build`, no emit                                           |

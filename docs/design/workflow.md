@@ -181,13 +181,18 @@ instruments `worker/index.ts` with Istanbul's counters before `wrangler dev` bun
 relay suite finishes. So the figure is what the relay suite really runs against a real Worker,
 not what a unit test could reach with a fake. It is Istanbul rather than V8, the one exception to
 `@vitest/coverage-v8`, because workerd keeps the inspector's Profiler domain for its own CPU
-profiler, and V8's coverage cannot be taken through it. The report goes to `coverage/worker/` —
-a table, `lcov` and `json-summary` — and the thresholds in `worker/vitest.config.ts` fail the
-`relay` job. They are separate from the unit thresholds because the Worker's figures are lower,
+profiler, and V8's coverage cannot be taken through it; the house rules allow Istanbul for code
+that runs where V8's coverage can't be read. The report goes to `coverage/worker/` — a table,
+`lcov` and `json-summary` — and the thresholds in `worker/vitest.config.ts` fail the `relay` job. They are separate from the unit thresholds because the Worker's figures are lower,
 and adding them to the overall figure would pull it under a floor that the rest of the code
 holds. Istanbul does not count a private method as a function, so the Worker's functions figure
 is over its public methods and callbacks; the statements and branches inside private methods
 are counted all the same.
+
+The `relay` job uploads `coverage/worker/lcov.info` to Codecov under the flag `worker`, and the
+unit report goes up under `app`, so that the two reports stay apart. As with the unit report, it
+signs in with the run's OIDC token, `id-token: write` is on that job alone, and an upload Codecov
+refuses does not fail the run: the thresholds are the gate.
 
 **The thresholds are set from the first real measurement, and only ever go up.** They are the
 measured figures rounded down to whole percent — overall, and a floor of their own for

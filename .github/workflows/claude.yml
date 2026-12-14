@@ -16,11 +16,18 @@ permissions:
 
 jobs:
   claude:
+    # The repository is public, so anyone can write `@claude`. Only the owner, a member or a
+    # collaborator starts the job; the action's own write-access check is the second gate
+    # (WF-12).
     if: >-
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+        github.event.comment.author_association ||
+        github.event.review.author_association ||
+        github.event.issue.author_association) &&
+      ((github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))))
     runs-on: ubuntu-26.04
     # The same three ways in as `claude-code-review.yml`, reduced to a flag for the same
     # reason: `if:` cannot see the `secrets` context and can see `env` (WF-10).

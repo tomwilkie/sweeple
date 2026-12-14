@@ -21,6 +21,7 @@ Only the requirements about the workflow live here, numbered `WF-1` upwards — 
 | WF-9  | The design record precedes the code: every milestone is built to these documents, and the figures they hold as targets are replaced by measurements as they are taken |
 | WF-10 | Either workflow takes whichever Anthropic credential the repository has, and a repository with none gets a skipped check rather than a red one                        |
 | WF-11 | Pull requests from bots skip the Claude review; the required checks gate them                                                                                         |
+| WF-12 | On a public repository, only the owner, a member or a collaborator can start a Claude run by writing `@claude`                                                        |
 
 **This project copies Squiggle GB's workflow wholesale**, which is what the brief asked for, and
 every requirement here except WF-9 is that project's requirement with the name changed. The
@@ -37,8 +38,8 @@ cold visit small: the whole game is the model, the hooks and the views, and the 
 and a generator of a few hundred lines. `npm run build:single` produces the same game as one
 self-contained HTML file in `dist-single/` through `scripts/inline.mjs`, for contexts that can
 only take a single file (ARCH-1). `npm run screenshot` drives the game through the browser suite
-to retake the README's picture (UX-11), which is why the recipe is a spec rather than a note. Sourcemaps come with a build unless `NO_SOURCEMAPS=1` is set,
-which is how CI builds what it publishes — see _Deploying_.
+to retake the README's picture (UX-11), which is why the recipe is a spec rather than a note. Sourcemaps come with every build,
+the ones CI publishes included — see _Deploying_.
 
 `scripts/inline.mjs` uses function-form replacements and asserts no leftover references survive,
 because `String.replace` interprets `$&` in a replacement string and the built JavaScript contains
@@ -313,8 +314,11 @@ unit test holds it to. `scripts/previewUrls.mjs` reads the two preview URLs back
 `WRANGLER_OUTPUT_FILE_PATH` names, because `wrangler versions upload` prints them but offers no
 machine-readable output.
 
-Deployed builds are the `NO_SOURCEMAPS=1` variant, because the repository is private and the
-preview URLs are not, so shipping sourcemaps would publish the source. The sizes of a build and
+Deployed builds carry their sourcemaps. That reverses an earlier decision: while the repository
+was private, CI built what it published with `NO_SOURCEMAPS=1`, because the preview URLs were
+public and a sourcemap would have published the source. A public repository has no source to
+withhold, so the switch was removed on 2026-12-14 and a deployed error reads against the
+TypeScript. The sizes of a build and
 of a cold visit are recorded here when the first one is measured.
 
 Setting this up on a fresh account is four things, done once: an API token with the Workers
@@ -409,6 +413,14 @@ something.
 release bump, and the required checks already gate it. The job's `if:` skips a pull request that a
 bot opened and a push that a bot made, so it never reaches the action, which would otherwise
 refuse the run unless the bot were named in `allowed_bots`. Every repository here does the same.
+
+**Only somebody the repository already trusts starts the job (WF-12).** The repository is public,
+so anyone can write `@claude` in an issue, a comment or a review. The action refuses an actor
+without write access, but only after the runner has checked out the code and installed the
+dependencies, and the refusal is a red run. The job's `if:` therefore also requires an
+`author_association` of `OWNER`, `MEMBER` or `COLLABORATOR` on the comment, review or issue that
+carries the mention, so a stranger's mention starts no job. The action's own check stays as the
+second gate.
 
 **The starter template that `/install-github-app` writes undoes both of the paragraphs above**, and
 did, in the pull request that installed the app here. It sets every `permissions:` line to `read`,

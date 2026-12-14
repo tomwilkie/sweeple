@@ -1,0 +1,19 @@
+# CI makes two coverage uploads (app and worker). Codecov waits for all of them before it posts,
+# so that a partial report never shows as a drop. Keep this in step with the
+# codecov-action steps in .github/workflows/ci.yml.
+codecov:
+  notify:
+    after_n_builds: 2
+comment:
+  after_n_builds: 2
+
+# The coverage floors in the repo's test settings are the gate. Codecov is the
+# record and the badge, so its statuses report without failing.
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true

@@ -67,11 +67,16 @@
 }
 
 /* After Tim Holman's github-corners, recoloured from the tokens and positioned against the
-   initial containing block rather than the centred column. */
+   initial containing block rather than the centred column.
+
+   It sits in the top left, because the left edge of the page is the left edge of the screen
+   and the right edge is not: Safari on a folding iPhone keeps its controls in a strip down the
+   right, filled with the page's own colour, and a corner pinned there floats in the middle of
+   the screen (UX-27). */
 .corner {
   position: fixed;
   top: 0;
-  right: 0;
+  left: 0;
   z-index: 10;
   width: 68px;
   height: 68px;
@@ -81,6 +86,11 @@
 
 .corner:hover {
   fill: var(--accent);
+}
+
+/* The drawing is the top-right one, mirrored, so the arm's own transform origin goes with it. */
+.corner svg {
+  transform: scaleX(-1);
 }
 
 .cornerArm {

@@ -335,6 +335,16 @@ test.describe('the two links out of the page (UX-10)', () => {
     );
     await expect(page.locator('#sunflowers')).toHaveAttribute('href', 'https://sunflowersgame.com');
   });
+
+  test('the GitHub corner sits in the top left of the page (UX-27)', async ({ page }) => {
+    await BoardPage.open(page, EASY);
+
+    // The left edge of the page is the left edge of the screen. The right edge is not, where a
+    // browser keeps its own controls in a strip down that side.
+    const corner = (await page.locator('#github-corner').boundingBox())!;
+    expect(corner.x).toBe(0);
+    expect(corner.y).toBe(0);
+  });
 });
 
 test.describe('sharing and opening a board (UX-3)', () => {

@@ -37,6 +37,7 @@ Only the requirements about the interface live here, numbered `UX-1` upwards —
 | UX-24 | Every word on the screen reads at 4.5:1 or better against what it stands on, in both themes, and the bar's segments at 3:1 against the track                 |
 | UX-25 | Text follows the browser's own text-size setting: every size on the page is set in `rem`, so a reader who has enlarged their default font gets a larger game |
 | UX-26 | Glass is for what floats — menus, hint, toast, dialog — never for the board or the page, and it goes solid when the device asks for more contrast            |
+| UX-27 | The GitHub corner sits in the top left, where the edge of the page is the edge of the screen on every browser                                                |
 
 ## Input
 
@@ -221,6 +222,18 @@ from the tokens so it reads in both themes and positioned against the initial co
 rather than the centred column. The footer's "A logic puzzle in the style of Sunflowers" links to
 [Sunflowers](https://sunflowersgame.com) itself, since the one thing the game is openly modelled
 on ought to be the one link that is never missing.
+
+**The corner is the top left one (UX-27).** It was the top right, where the pattern usually goes,
+until [issue 65](https://github.com/tomwilkie/sweeple/issues/65): on the outer display of a
+folding iPhone, Safari 27.1 moves its controls into a strip down the right of the screen and
+fills the strip with the page's own background colour. The page's viewport stops at the strip,
+so a corner pinned to the right of the viewport stood 84px in from the edge of the screen, with
+nothing to tell the page from the strip beside it. WebKit's notes on that release say web content
+does not extend behind those controls, and name no way for a page to ask to. The left edge of the
+page is the edge of the screen there, so the corner moved to it, and the drawing is mirrored in
+CSS rather than redrawn. The wordmark is centred at phone width and starts at the column on a
+desktop, so the corner covers neither, and the test that keeps the chrome clear of the corner
+holds on both sides.
 
 **The README's screenshot (UX-11)** is a Medium board with about half its flowers planted, far
 enough in that several clues have faded, one square mid-hint so the accent highlights are in shot,

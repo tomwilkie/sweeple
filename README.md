@@ -173,3 +173,7 @@ A fresh checkout needs the custom domain attached to the Worker and two reposito
 — plus `RELAY_URL` as a repository _variable_ pointing at the match relay, which is a second
 Worker (`worker/wrangler.jsonc`) with a hostname of its own. Neither Worker needs creating; the
 first `wrangler deploy` of each makes it.
+
+## Licence
+
+Sweeple is released under the [Apache License 2.0](LICENSE).

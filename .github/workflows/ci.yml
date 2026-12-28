@@ -45,7 +45,7 @@ jobs:
       - run: npm test
       # The report is for the badge and the history; the thresholds above are the gate, so an
       # upload that fails does not fail the run.
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           use_oidc: true
           files: coverage/lcov.info
@@ -100,7 +100,7 @@ jobs:
       - run: npm run test:worker
       # The Worker's report, under a flag of its own so that it stays apart from the unit report.
       # The thresholds above are the gate, so an upload that fails does not fail the run.
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           use_oidc: true
           files: coverage/worker/lcov.info

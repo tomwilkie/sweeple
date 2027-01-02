@@ -377,7 +377,7 @@ on `contents: read`, `git push` comes back `403: Write access to repository not 
 message points at the wrong layer.
 
 **The action allows file edits, read-only git and the GitHub tools, and nothing else.** Every
-command in _Before committing_ in [CLAUDE.md](../../CLAUDE.md) would come back "requires
+command in _Before committing_ in [AGENTS.md](../../AGENTS.md) would come back "requires
 approval" in a run with nobody there to approve it, so `claude_args` adds `npm`, `npx`, `node` and
 `git` to that base, and the runner is prepared with `actions/setup-node` and `npm ci` before the
 action on the same Node as `check` in `ci.yml`. Playwright's browser is deliberately not

@@ -80,5 +80,5 @@ fails if a row sits under another document's prefix, if a document's numbering h
 anything in the documents or the code cites a tag no table defines. It reads the code as well as
 the documents, because comments are where citations rot unseen.
 
-[CLAUDE.md](CLAUDE.md) has the rules for keeping all of this true, and for keeping it out of the
+[AGENTS.md](AGENTS.md) has the rules for keeping all of this true, and for keeping it out of the
 way of concurrent work.

@@ -5,7 +5,7 @@ description: House style for prose in this repo — the design record, README, C
 
 # House style
 
-[CLAUDE.md](../../../CLAUDE.md) says **what** goes in each document and where. This says **how the
+[AGENTS.md](../../../AGENTS.md) says **what** goes in each document and where. This says **how the
 sentences read**. Where the two disagree, CLAUDE.md wins — it is about keeping the record true
 and out of the way of concurrent work, which matters more than any sentence.
 
